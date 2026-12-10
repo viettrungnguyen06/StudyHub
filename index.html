@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <!-- ========== TOP NAVIGATION BAR ========== -->
@@ -589,28 +589,47 @@
     </div>
 
     <div id="spotifyPanelBody" class="spotify-panel-body">
-      <form id="spotifyAddForm" class="spotify-add-form">
-        <input
-          type="url"
-          id="spotifyUrlInput"
-          placeholder="Dán link Spotify hoặc YouTube (nhạc, playlist)..."
-          required
-        />
-        <div class="spotify-add-row">
+      <div class="music-mode-tabs" id="musicModeTabs">
+        <button type="button" class="music-mode-tab active" data-music-tab="stream">
+          <img src="assets/spotify.png" class="inline-logo" alt="" /> Spotify / YT
+        </button>
+        <button type="button" class="music-mode-tab" data-music-tab="ambient">
+          🌧️ Âm thanh nền <span id="ambientActiveBadge" class="ambient-badge hidden">0</span>
+        </button>
+      </div>
+
+      <div id="musicTabStream">
+        <form id="spotifyAddForm" class="spotify-add-form">
           <input
-            type="text"
-            id="spotifyTitleInput"
-            placeholder="Đặt tên gợi nhớ (tùy chọn)..."
-            maxlength="40"
+            type="url"
+            id="spotifyUrlInput"
+            placeholder="Dán link Spotify hoặc YouTube (nhạc, playlist)..."
+            required
           />
-          <button type="submit" class="btn btn-primary btn-sm">＋ Phát</button>
-        </div>
-      </form>
+          <div class="spotify-add-row">
+            <input
+              type="text"
+              id="spotifyTitleInput"
+              placeholder="Đặt tên gợi nhớ (tùy chọn)..."
+              maxlength="40"
+            />
+            <button type="submit" class="btn btn-primary btn-sm">＋ Phát</button>
+          </div>
+        </form>
 
-      <div id="spotifyList" class="spotify-list"></div>
+        <div id="spotifyList" class="spotify-list"></div>
 
-      <div id="spotifyEmbedWrap" class="spotify-embed-wrap"></div>
-      <div class="spotify-tip">💡 Hỗ trợ cả link <strong>Spotify</strong> (bài hát, playlist) và <strong>YouTube</strong> (video, live lofi, playlist)!</div>
+        <div id="spotifyEmbedWrap" class="spotify-embed-wrap"></div>
+        <div class="spotify-tip">💡 Hỗ trợ cả link <strong>Spotify</strong> (bài hát, playlist) và <strong>YouTube</strong> (video, live lofi, playlist)!</div>
+      </div>
+
+      <div id="musicTabAmbient" class="hidden">
+        <div class="ambient-intro">✨ 0% quảng cáo • Chạy cả khi mất mạng • Có thể bật cùng lúc với nhạc Spotify/YouTube!</div>
+        <div id="ambientMixerList" class="ambient-mixer-list"></div>
+        <button type="button" id="btnAmbientStopAll" class="btn btn-soft btn-full btn-sm hidden">
+          🔇 Tắt tất cả âm thanh nền
+        </button>
+      </div>
     </div>
   </aside>
 
@@ -623,11 +642,12 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <!-- Scripts (classic defer order so it works both via double-click file:// and web hosting) -->
-  <script defer src="js/data.js?v=7"></script>
-  <script defer src="js/storage.js?v=7"></script>
-  <script defer src="js/embed.js?v=7"></script>
-  <script defer src="js/share.js?v=7"></script>
-  <script defer src="js/firebase.js?v=7"></script>
-  <script defer src="js/app.js?v=7"></script>
+  <script defer src="js/data.js?v=8"></script>
+  <script defer src="js/storage.js?v=8"></script>
+  <script defer src="js/embed.js?v=8"></script>
+  <script defer src="js/share.js?v=8"></script>
+  <script defer src="js/firebase.js?v=8"></script>
+  <script defer src="js/ambient.js?v=8"></script>
+  <script defer src="js/app.js?v=8"></script>
 </body>
 </html>

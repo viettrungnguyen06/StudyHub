@@ -8,6 +8,7 @@
   const Embed = window.StudyHubEmbed;
   const Share = window.StudyHubShare;
   const Firebase = window.StudyHubFirebase;
+  const Ambient = window.StudyHubAmbient;
 
   const PROFILE_EMOJIS = [
     "🐱", "🦊", "🐻", "🐰", "🐼", "🐸",
@@ -64,6 +65,12 @@
     spotifyTitleInput: document.getElementById("spotifyTitleInput"),
     spotifyList: document.getElementById("spotifyList"),
     spotifyEmbedWrap: document.getElementById("spotifyEmbedWrap"),
+    musicModeTabs: document.getElementById("musicModeTabs"),
+    musicTabStream: document.getElementById("musicTabStream"),
+    musicTabAmbient: document.getElementById("musicTabAmbient"),
+    ambientActiveBadge: document.getElementById("ambientActiveBadge"),
+    ambientMixerList: document.getElementById("ambientMixerList"),
+    btnAmbientStopAll: document.getElementById("btnAmbientStopAll"),
     btnThemeMenu: document.getElementById("btnThemeMenu"),
     themeDropdown: document.getElementById("themeDropdown"),
     themeList: document.getElementById("themeList"),
@@ -674,6 +681,55 @@
     el.spotifyTitleInput.value = "";
     renderSpotifyList();
     showToast(`Đã thêm "${newItem.title}" 🎵`);
+  }
+
+  // ---------- Ambient Sound Mixer (Offline, Ad-Free) ----------
+  function renderAmbientMixer() {
+    if (!Ambient || !el.ambientMixerList) return;
+    const activeCount = Ambient.getActiveCount();
+    el.ambientActiveBadge.textContent = activeCount;
+    el.ambientActiveBadge.classList.toggle("hidden", activeCount === 0);
+    el.btnAmbientStopAll.classList.toggle("hidden", activeCount === 0);
+
+    el.ambientMixerList.innerHTML = Ambient.SOUNDS.map((s) => {
+      const playing = Ambient.isPlaying(s.id);
+      const vol = Math.round(Ambient.getVolume(s.id) * 100);
+      return `
+        <div class="ambient-row ${playing ? "playing" : ""}">
+          <div class="ambient-row-top">
+            <div class="ambient-row-info">
+              <span class="ambient-row-emoji">${s.emoji}</span>
+              <div>
+                <span class="ambient-row-name">${s.name}</span>
+                <span class="ambient-row-desc">${s.desc}</span>
+              </div>
+            </div>
+            <button type="button" class="ambient-toggle-btn" data-ambient-toggle="${s.id}">
+              ${playing ? "Đang bật" : "Bật"}
+            </button>
+          </div>
+          <input
+            type="range"
+            min="5"
+            max="100"
+            value="${vol}"
+            class="ambient-slider"
+            data-ambient-vol="${s.id}"
+            title="Âm lượng ${s.name}"
+          />
+        </div>
+      `;
+    }).join("");
+  }
+
+  function setMusicTab(tabName) {
+    const isAmbient = tabName === "ambient";
+    el.musicTabStream.classList.toggle("hidden", isAmbient);
+    el.musicTabAmbient.classList.toggle("hidden", !isAmbient);
+    el.musicModeTabs.querySelectorAll("[data-music-tab]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.musicTab === (isAmbient ? "ambient" : "stream"));
+    });
+    if (isAmbient) renderAmbientMixer();
   }
 
   // ---------- Theme Management ----------
@@ -1472,6 +1528,28 @@
   function bindEvents() {
     el.btnLogoHome.addEventListener("click", showHomeView);
     el.btnSpotifyToggle.addEventListener("click", toggleSpotifyPanel);
+    el.musicModeTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-music-tab]");
+      if (!btn) return;
+      setMusicTab(btn.dataset.musicTab);
+    });
+    el.ambientMixerList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ambient-toggle]");
+      if (!btn || !Ambient) return;
+      Ambient.toggle(btn.dataset.ambientToggle);
+      renderAmbientMixer();
+    });
+    el.ambientMixerList.addEventListener("input", (e) => {
+      const slider = e.target.closest("[data-ambient-vol]");
+      if (!slider || !Ambient) return;
+      Ambient.setVolume(slider.dataset.ambientVol, Number(slider.value) / 100);
+    });
+    el.btnAmbientStopAll.addEventListener("click", () => {
+      if (!Ambient) return;
+      Ambient.stopAll();
+      renderAmbientMixer();
+      showToast("Đã tắt tất cả âm thanh nền 🔇");
+    });
     el.btnSpotifyMinimize.addEventListener("click", () => {
       el.spotifyPanel.classList.remove("expanded");
       el.spotifyPanel.classList.toggle("minimized");
