@@ -31,6 +31,7 @@
   let authMode = "login"; // "login" | "register"
   let activeSpotifyId = null;
   let spotifyEmbedLoadedId = null;
+  let todoFilter = "all"; // "all" | "active" | "done"
   let pendingSharedCourse = null;
   let toastTimer = null;
 
@@ -55,6 +56,20 @@
     btnClearSearch: document.getElementById("btnClearSearch"),
 
     btnLogoHome: document.getElementById("btnLogoHome"),
+    btnTodoToggle: document.getElementById("btnTodoToggle"),
+    todoTopBadge: document.getElementById("todoTopBadge"),
+    todoBackdrop: document.getElementById("todoBackdrop"),
+    todoDrawer: document.getElementById("todoDrawer"),
+    btnTodoClose: document.getElementById("btnTodoClose"),
+    todoStatsText: document.getElementById("todoStatsText"),
+    todoProgressFill: document.getElementById("todoProgressFill"),
+    todoAddForm: document.getElementById("todoAddForm"),
+    todoTextInput: document.getElementById("todoTextInput"),
+    todoPrioritySelect: document.getElementById("todoPrioritySelect"),
+    todoDueInput: document.getElementById("todoDueInput"),
+    todoFilters: document.getElementById("todoFilters"),
+    btnTodoClearDone: document.getElementById("btnTodoClearDone"),
+    todoList: document.getElementById("todoList"),
     btnSpotifyToggle: document.getElementById("btnSpotifyToggle"),
     spotifyPanel: document.getElementById("spotifyPanel"),
     btnSpotifyExpand: document.getElementById("btnSpotifyExpand"),
@@ -495,6 +510,7 @@
     Storage.saveState(state);
     applyTheme(state.theme || "sakura");
     renderAuthUI(null);
+    renderTodos();
     showHomeView();
     showToast("Đã đăng xuất — sẵn sàng đăng nhập tài khoản khác 👋");
   }
@@ -532,6 +548,10 @@
             if (Array.isArray(cloudData.spotifyItems)) {
               state.spotifyItems = cloudData.spotifyItems;
               renderSpotifyList();
+            }
+            if (Array.isArray(cloudData.todos)) {
+              state.todos = cloudData.todos;
+              renderTodos();
             }
             Storage.saveState(state);
             isApplyingCloudState = false;
@@ -681,6 +701,110 @@
     el.spotifyTitleInput.value = "";
     renderSpotifyList();
     showToast(`Đã thêm "${newItem.title}" 🎵`);
+  }
+
+  // ---------- To-do List Drawer ----------
+  function ensureTodos() {
+    if (!Array.isArray(state.todos)) {
+      state.todos = Storage.createDefaultTodos();
+    }
+    return state.todos;
+  }
+
+  function formatDueDate(isoDate) {
+    if (!isoDate) return "";
+    const parts = isoDate.split("-");
+    if (parts.length !== 3) return isoDate;
+    return `${parts[2]}/${parts[1]}`;
+  }
+
+  function renderTodos() {
+    const todos = ensureTodos();
+    const total = todos.length;
+    const doneCount = todos.filter((t) => t.done).length;
+    const activeCount = total - doneCount;
+    const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+    el.todoTopBadge.textContent = activeCount;
+    el.todoTopBadge.classList.toggle("hidden", activeCount === 0);
+    el.todoStatsText.textContent = `${doneCount} / ${total} việc đã xong (${percent}%)`;
+    el.todoProgressFill.style.width = `${percent}%`;
+    el.btnTodoClearDone.classList.toggle("hidden", doneCount === 0);
+
+    const filtered = todos.filter((t) => {
+      if (todoFilter === "active") return !t.done;
+      if (todoFilter === "done") return t.done;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      el.todoList.innerHTML = `
+        <div class="todo-empty">
+          <div style="font-size: 2rem; margin-bottom: 6px;">${todoFilter === "done" ? "🌱" : "🎉"}</div>
+          <div>${todoFilter === "done" ? "Chưa có việc nào hoàn thành." : "Tuyệt vời! Không còn việc nào tồn đọng."}</div>
+        </div>
+      `;
+      return;
+    }
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const prioLabel = {
+      high: "🔴 Gấp",
+      normal: "🟡 Bình thường",
+      low: "🟢 Thong thả"
+    };
+
+    el.todoList.innerHTML = filtered
+      .map((t) => {
+        const isOverdue = !t.done && t.due && t.due < todayStr;
+        const dueHtml = t.due
+          ? `<span class="todo-due-pill ${isOverdue ? "overdue" : ""}">📅 ${formatDueDate(t.due)}${isOverdue ? " (Quá hạn)" : ""}</span>`
+          : "";
+        return `
+          <div class="todo-item ${t.done ? "done" : ""}">
+            <input type="checkbox" class="todo-check" data-todo-toggle="${t.id}" ${t.done ? "checked" : ""} />
+            <div class="todo-item-body">
+              <div class="todo-item-text">${Embed.escapeHtml(t.text)}</div>
+              <div class="todo-item-meta">
+                <span class="todo-prio-pill ${t.priority || "normal"}">${prioLabel[t.priority] || prioLabel.normal}</span>
+                ${dueHtml}
+              </div>
+            </div>
+            <button type="button" class="todo-del-btn" data-todo-del="${t.id}" title="Xóa việc này">🗑️</button>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function openTodoDrawer() {
+    el.todoBackdrop.classList.remove("hidden");
+    el.todoDrawer.classList.remove("hidden");
+    renderTodos();
+    setTimeout(() => el.todoTextInput.focus(), 80);
+  }
+
+  function closeTodoDrawer() {
+    el.todoBackdrop.classList.add("hidden");
+    el.todoDrawer.classList.add("hidden");
+  }
+
+  function handleTodoAdd(e) {
+    e.preventDefault();
+    const text = el.todoTextInput.value.trim();
+    if (!text) return;
+    ensureTodos().unshift({
+      id: Storage.generateId("todo"),
+      text,
+      priority: el.todoPrioritySelect.value || "normal",
+      due: el.todoDueInput.value || "",
+      done: false
+    });
+    persist();
+    el.todoTextInput.value = "";
+    el.todoDueInput.value = "";
+    renderTodos();
+    showToast("Đã thêm việc mới vào To-do ✅");
   }
 
   // ---------- Ambient Sound Mixer (Offline, Ad-Free) ----------
@@ -1527,6 +1651,43 @@
   // ---------- Event Listeners ----------
   function bindEvents() {
     el.btnLogoHome.addEventListener("click", showHomeView);
+    el.btnTodoToggle.addEventListener("click", openTodoDrawer);
+    el.btnTodoClose.addEventListener("click", closeTodoDrawer);
+    el.todoBackdrop.addEventListener("click", closeTodoDrawer);
+    el.todoAddForm.addEventListener("submit", handleTodoAdd);
+    el.todoFilters.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-todo-filter]");
+      if (!btn) return;
+      todoFilter = btn.dataset.todoFilter;
+      el.todoFilters.querySelectorAll("[data-todo-filter]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.todoFilter === todoFilter);
+      });
+      renderTodos();
+    });
+    el.btnTodoClearDone.addEventListener("click", () => {
+      state.todos = ensureTodos().filter((t) => !t.done);
+      persist();
+      renderTodos();
+      showToast("Đã dọn các việc hoàn thành 🧹");
+    });
+    el.todoList.addEventListener("click", (e) => {
+      const toggleEl = e.target.closest("[data-todo-toggle]");
+      if (toggleEl) {
+        const item = ensureTodos().find((t) => t.id === toggleEl.dataset.todoToggle);
+        if (item) {
+          item.done = toggleEl.checked;
+          persist();
+          renderTodos();
+        }
+        return;
+      }
+      const delBtn = e.target.closest("[data-todo-del]");
+      if (delBtn) {
+        state.todos = ensureTodos().filter((t) => t.id !== delBtn.dataset.todoDel);
+        persist();
+        renderTodos();
+      }
+    });
     el.btnSpotifyToggle.addEventListener("click", toggleSpotifyPanel);
     el.musicModeTabs.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-music-tab]");
@@ -1823,6 +1984,7 @@
       if (e.key === "Escape") {
         document.querySelectorAll(".modal-backdrop").forEach((m) => closeModal(m));
         el.themeDropdown.classList.add("hidden");
+        closeTodoDrawer();
       }
     });
 
@@ -1832,6 +1994,7 @@
   // ---------- Boot ----------
   applyTheme(state.theme || "sakura");
   renderAuthUI(null);
+  renderTodos();
   bindEvents();
   showHomeView();
   checkUrlForSharedCourse();

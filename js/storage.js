@@ -30,15 +30,38 @@ window.StudyHubStorage = {
       if (!Array.isArray(parsed.spotifyItems)) {
         parsed.spotifyItems = this.createDefaultSpotifyItems();
       }
+      if (!Array.isArray(parsed.todos)) {
+        parsed.todos = this.createDefaultTodos();
+      }
       return parsed;
     } catch (err) {
       const fallback = window.StudyHubData.createDefaultData();
       fallback.sharedProgress = {};
       fallback.profile = { name: "", avatarDataUrl: "", avatarEmoji: "" };
       fallback.spotifyItems = this.createDefaultSpotifyItems();
+      fallback.todos = this.createDefaultTodos();
       this.saveState(fallback);
       return fallback;
     }
+  },
+
+  createDefaultTodos() {
+    return [
+      {
+        id: "todo-welcome-1",
+        text: "Xem hết 1 bài giảng trong môn học hôm nay",
+        priority: "normal",
+        due: "",
+        done: false
+      },
+      {
+        id: "todo-welcome-2",
+        text: "Bật tiếng mưa rơi & tập trung 25 phút",
+        priority: "low",
+        due: "",
+        done: false
+      }
+    ];
   },
 
   createDefaultSpotifyItems() {

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <!-- ========== TOP NAVIGATION BAR ========== -->
@@ -33,6 +33,12 @@
     </div>
 
     <div class="topbar-right">
+      <button id="btnTodoToggle" class="btn btn-soft btn-todo-toggle" title="Mở bảng To-do list">
+        <span>✅</span>
+        <span class="hide-sm">To-do</span>
+        <span id="todoTopBadge" class="todo-top-badge hidden">0</span>
+      </button>
+
       <button id="btnSpotifyToggle" class="btn btn-soft btn-spotify-toggle" title="Mở trình phát nhạc Spotify & YouTube">
         <img src="assets/spotify.png" class="inline-logo" alt="Spotify" />
         <span class="hide-sm">Nhạc</span>
@@ -574,6 +580,56 @@
     </div>
   </div>
 
+  <!-- ========== SLIDE-OVER TO-DO LIST DRAWER ========== -->
+  <div id="todoBackdrop" class="todo-backdrop hidden"></div>
+  <aside id="todoDrawer" class="todo-drawer hidden" aria-label="Bảng To-do list học tập">
+    <div class="todo-drawer-header">
+      <div>
+        <h2>✅ To-do List</h2>
+        <p id="todoStatsText" class="todo-stats-text">0 / 0 việc đã xong</p>
+      </div>
+      <button type="button" id="btnTodoClose" class="modal-close" title="Đóng bảng To-do">✕</button>
+    </div>
+
+    <div class="todo-progress-wrap">
+      <div class="progress-track">
+        <div id="todoProgressFill" class="progress-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <form id="todoAddForm" class="todo-add-form">
+      <input
+        type="text"
+        id="todoTextInput"
+        placeholder="Thêm việc cần làm hôm nay..."
+        maxlength="120"
+        required
+      />
+      <div class="todo-add-options">
+        <select id="todoPrioritySelect" title="Mức ưu tiên">
+          <option value="normal">🟡 Bình thường</option>
+          <option value="high">🔴 Gấp</option>
+          <option value="low">🟢 Thong thả</option>
+        </select>
+        <input type="date" id="todoDueInput" title="Hạn hoàn thành (tùy chọn)" />
+        <button type="submit" class="btn btn-primary btn-sm">＋ Thêm</button>
+      </div>
+    </form>
+
+    <div class="todo-filter-row">
+      <div class="todo-filters" id="todoFilters">
+        <button type="button" class="todo-filter-btn active" data-todo-filter="all">Tất cả</button>
+        <button type="button" class="todo-filter-btn" data-todo-filter="active">Cần làm</button>
+        <button type="button" class="todo-filter-btn" data-todo-filter="done">Đã xong</button>
+      </div>
+      <button type="button" id="btnTodoClearDone" class="todo-clear-btn hidden" title="Xóa các việc đã hoàn thành">
+        🧹 Dọn đã xong
+      </button>
+    </div>
+
+    <div id="todoList" class="todo-list"></div>
+  </aside>
+
   <!-- ========== FLOATING SPOTIFY & YOUTUBE MUSIC PLAYER ========== -->
   <aside id="spotifyPanel" class="spotify-panel hidden" aria-label="Trình phát nhạc Spotify & YouTube">
     <div class="spotify-panel-header">
@@ -642,12 +698,12 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <!-- Scripts (classic defer order so it works both via double-click file:// and web hosting) -->
-  <script defer src="js/data.js?v=8"></script>
-  <script defer src="js/storage.js?v=8"></script>
-  <script defer src="js/embed.js?v=8"></script>
-  <script defer src="js/share.js?v=8"></script>
-  <script defer src="js/firebase.js?v=8"></script>
-  <script defer src="js/ambient.js?v=8"></script>
-  <script defer src="js/app.js?v=8"></script>
+  <script defer src="js/data.js?v=9"></script>
+  <script defer src="js/storage.js?v=9"></script>
+  <script defer src="js/embed.js?v=9"></script>
+  <script defer src="js/share.js?v=9"></script>
+  <script defer src="js/firebase.js?v=9"></script>
+  <script defer src="js/ambient.js?v=9"></script>
+  <script defer src="js/app.js?v=9"></script>
 </body>
 </html>
