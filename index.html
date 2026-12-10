@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="sakura">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VietTrungCuteHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ========== TOP NAVIGATION BAR ========== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btnLogoHome" class="brand" title="Về trang chủ môn học">
+        <span class="brand-icon">🎓</span>
+        <span class="brand-text">StudyHub</span>
+      </button>
+    </div>
+
+    <div class="topbar-center">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Tìm môn học, bài giảng, tài liệu..."
+          autocomplete="off"
+        />
+        <button id="btnClearSearch" class="icon-btn-tiny hidden" title="Xóa tìm kiếm">✕</button>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="theme-picker-wrap">
+        <button id="btnThemeMenu" class="btn btn-soft" title="Đổi màu giao diện Pastel">
+          <span>🎨</span>
+          <span class="hide-sm">Theme</span>
+        </button>
+        <div id="themeDropdown" class="dropdown-menu hidden">
+          <div class="dropdown-title">Chọn bảng màu Pastel</div>
+          <div id="themeList" class="theme-list"></div>
+        </div>
+      </div>
+
+      <button id="btnDataModal" class="btn btn-soft" title="Sao lưu & Nhập dữ liệu">
+        <span>📦</span>
+        <span class="hide-sm">Chia sẻ / Nhập</span>
+      </button>
+
+      <button id="btnAddCourseTop" class="btn btn-primary">
+        <span>＋</span>
+        <span>Thêm môn</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========== MAIN CONTENT ========== -->
+  <main class="main-container">
+    <!-- ===== VIEW 1: HOME DASHBOARD (LMS COURSE GRID) ===== -->
+    <section id="homeView" class="view">
+      <div class="hero-bar">
+        <div>
+          <h1 class="page-title">Các môn học của bạn ✨</h1>
+          <p class="page-subtitle" id="overallStats">Đang tải dữ liệu học tập...</p>
+        </div>
+        <div class="hero-actions">
+          <div class="sync-pill" id="syncStatusPill" title="Trạng thái kết nối Firebase Kho Môn Chung">
+            <span class="sync-dot" id="syncStatusDot"></span>
+            <span id="syncStatusText">Đang kết nối Kho Chung...</span>
+          </div>
+          <div class="stat-pill" id="overallProgressPill">
+            <span class="stat-pill-label">Tiến độ chung</span>
+            <strong id="overallPercent">0%</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="scope-tabs" id="scopeTabs">
+        <button type="button" class="scope-tab active" data-scope="all">
+          ✨ Tất cả <span class="tab-count" id="countAll">0</span>
+        </button>
+        <button type="button" class="scope-tab" data-scope="shared">
+          🌐 Kho Môn Chung <span class="tab-count" id="countShared">0</span>
+        </button>
+        <button type="button" class="scope-tab" data-scope="personal">
+          🔒 Môn Riêng <span class="tab-count" id="countPersonal">0</span>
+        </button>
+      </div>
+
+      <div id="coursesGrid" class="courses-grid"></div>
+
+      <div id="emptyCoursesState" class="empty-state hidden">
+        <div class="empty-emoji">🌱</div>
+        <h2>Chưa có môn học nào</h2>
+        <p>Tạo môn học đầu tiên hoặc nhập môn học từ bạn bè để bắt đầu hành trình tự học nhé!</p>
+        <div class="empty-actions">
+          <button id="btnEmptyAddCourse" class="btn btn-primary">＋ Tạo môn học đầu tiên</button>
+          <button id="btnEmptyImport" class="btn btn-soft">📥 Nhập từ file JSON</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 2: COURSE DETAIL (LMS WORKSPACE) ===== -->
+    <section id="courseView" class="view hidden">
+      <div class="course-header-card">
+        <div class="course-header-left">
+          <button id="btnBackHome" class="btn btn-soft btn-back">← Tất cả môn học</button>
+          <div class="course-title-block">
+            <span id="courseViewEmoji" class="course-view-emoji">💻</span>
+            <div>
+              <h1 id="courseViewTitle" class="course-view-title">Tên môn học</h1>
+              <p id="courseViewDesc" class="course-view-desc">Mô tả môn học</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="course-header-right">
+          <div class="course-progress-box">
+            <div class="progress-meta">
+              <span id="courseProgressText">0 / 0 bài đã học</span>
+              <strong id="courseProgressPercent">0%</strong>
+            </div>
+            <div class="progress-track">
+              <div id="courseProgressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="course-header-actions">
+            <button id="btnPublishToShared" class="btn btn-soft hidden" title="Đẩy môn riêng này lên Kho Môn Chung để cả nhóm tự cập nhật">
+              ☁️ Đẩy lên Kho Chung
+            </button>
+            <button id="btnShareCourse" class="btn btn-soft" title="Chia sẻ môn học này cho bạn bè">
+              🔗 Chia sẻ môn
+            </button>
+            <button id="btnEditCurrentCourse" class="btn btn-soft" title="Sửa thông tin môn học">
+              ✏️ Sửa
+            </button>
+            <button id="btnAddSection" class="btn btn-soft" title="Thêm chương/chủ đề mới">
+              <img src="assets/folder.png" class="inline-logo" alt="" /> + Chương
+            </button>
+            <button id="btnAddMaterial" class="btn btn-primary" title="Thêm bài học hoặc tài liệu mới">
+              ＋ Thêm tài liệu
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lms-layout">
+        <!-- LEFT SIDEBAR: SECTIONS & LESSONS -->
+        <aside class="lms-sidebar">
+          <div class="sidebar-header">
+            <h3>📚 Nội dung môn học</h3>
+            <span id="sidebarItemCount" class="badge">0 mục</span>
+          </div>
+          <div id="sectionsContainer" class="sections-container"></div>
+        </aside>
+
+        <!-- RIGHT PANEL: EMBEDDED VIEWER -->
+        <section class="lms-viewer">
+          <div id="viewerEmpty" class="viewer-empty">
+            <div class="empty-emoji">📖</div>
+            <h3>Chọn một tài liệu bên trái để bắt đầu học</h3>
+            <p>Video YouTube, Google Drive và file PDF sẽ được hiển thị trực tiếp ngay tại đây.</p>
+            <button id="btnViewerAddMaterial" class="btn btn-primary">＋ Thêm tài liệu đầu tiên</button>
+          </div>
+
+          <div id="viewerContent" class="viewer-content hidden">
+            <div class="viewer-topbar">
+              <div class="viewer-title-group">
+                <span id="viewerTypeBadge" class="type-pill">▶️ Video</span>
+                <h2 id="viewerItemTitle" class="viewer-item-title">Tiêu đề bài học</h2>
+              </div>
+              <div class="viewer-actions">
+                <label class="complete-toggle">
+                  <input type="checkbox" id="viewerCompleteCheck" />
+                  <span>Đã học xong</span>
+                </label>
+                <a id="viewerOpenNewTab" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-soft">
+                  ↗ Mở tab mới
+                </a>
+                <button id="btnEditActiveItem" class="btn btn-soft" title="Sửa tài liệu">✏️</button>
+                <button id="btnDeleteActiveItem" class="btn btn-danger-soft" title="Xóa tài liệu">🗑️</button>
+              </div>
+            </div>
+
+            <div id="embedContainer" class="embed-container"></div>
+
+            <div id="viewerNoteBox" class="viewer-note-box hidden">
+              <div class="note-label">📝 Ghi chú ngắn cho bài này</div>
+              <p id="viewerNoteText"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========== MODAL: ADD / EDIT COURSE ========== -->
+  <div id="courseModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="courseModalTitle">Thêm môn học mới</h2>
+        <button class="modal-close" data-close="courseModal">✕</button>
+      </div>
+      <form id="courseForm" class="modal-body">
+        <input type="hidden" id="courseIdInput" />
+
+        <div class="form-group">
+          <label for="courseTitleInput">Tên môn học *</label>
+          <input type="text" id="courseTitleInput" placeholder="VD: Lập trình C cơ bản, Giải tích 1, IELTS..." required />
+        </div>
+
+        <div class="form-group">
+          <label for="courseDescInput">Mô tả ngắn</label>
+          <input type="text" id="courseDescInput" placeholder="VD: Slide bài giảng, video chữa bài tập..." />
+        </div>
+
+        <div class="form-group" id="courseScopeGroup">
+          <label>Phạm vi môn học</label>
+          <input type="hidden" id="courseScopeInput" value="personal" />
+          <div id="courseScopePicker" class="type-picker-grid">
+            <button type="button" class="type-choice active" data-course-scope="personal">
+              <span>🔒</span>
+              <span>Môn riêng (chỉ máy bạn)</span>
+            </button>
+            <button type="button" class="type-choice" data-course-scope="shared">
+              <span>🌐</span>
+              <span>Kho Môn Chung (cả nhóm tự cập nhật)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Chọn biểu tượng (Emoji)</label>
+          <div id="emojiPicker" class="emoji-picker"></div>
+          <input type="text" id="courseEmojiInput" class="input-small" placeholder="Hoặc gõ emoji bất kỳ..." maxlength="4" />
+        </div>
+
+        <div class="form-group">
+          <label>Màu thẻ Pastel</label>
+          <div id="colorPicker" class="color-picker"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteCourseInModal" class="btn btn-danger-soft hidden">🗑️ Xóa môn này</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-soft" data-close="courseModal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu môn học</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: ADD / EDIT SECTION ========== -->
+  <div id="sectionModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="sectionModalTitle">Thêm chương / chủ đề mới</h2>
+        <button class="modal-close" data-close="sectionModal">✕</button>
+      </div>
+      <form id="sectionForm" class="modal-body">
+        <input type="hidden" id="sectionIdInput" />
+        <div class="form-group">
+          <label for="sectionTitleInput">Tên chương / mục *</label>
+          <input type="text" id="sectionTitleInput" placeholder="VD: Chương 1: Biến & Vòng lặp" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteSectionInModal" class="btn btn-danger-soft hidden">🗑️ Xóa chương</button>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-soft" data-close="sectionModal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu chương</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: ADD / EDIT MATERIAL ========== -->
+  <div id="materialModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="materialModalTitle">Thêm bài học / tài liệu</h2>
+        <button class="modal-close" data-close="materialModal">✕</button>
+      </div>
+      <form id="materialForm" class="modal-body">
+        <input type="hidden" id="materialIdInput" />
+
+        <div class="form-group">
+          <label for="materialSectionSelect">Thuộc chương / chủ đề *</label>
+          <select id="materialSectionSelect" required></select>
+        </div>
+
+        <div class="form-group">
+          <label for="materialTitleInput">Tiêu đề bài học / tài liệu *</label>
+          <input type="text" id="materialTitleInput" placeholder="VD: Bài 1 - Nhập xuất với printf & scanf" required />
+        </div>
+
+        <div class="form-group">
+          <label for="materialUrlInput">Đường link (YouTube, Google Drive, PDF, Web...) *</label>
+          <input type="url" id="materialUrlInput" placeholder="https://www.youtube.com/watch?v=... hoặc link Drive" required />
+          <small class="form-hint" id="urlAutoDetectHint">Hệ thống sẽ tự nhận diện link YouTube / Google Drive để xem trực tiếp.</small>
+        </div>
+
+        <div class="form-group">
+          <label>Phân loại</label>
+          <input type="hidden" id="materialTypeSelect" value="auto" />
+          <div id="materialTypePicker" class="type-picker-grid">
+            <button type="button" class="type-choice active" data-material-type="auto">
+              <span>✨</span>
+              <span>Tự động theo link</span>
+            </button>
+            <button type="button" class="type-choice" data-material-type="youtube">
+              <img src="assets/youtube.png" class="inline-logo" alt="YouTube" />
+              <span>Video YouTube</span>
+            </button>
+            <button type="button" class="type-choice" data-material-type="drive">
+              <img src="assets/drive.png" class="inline-logo" alt="Google Drive" />
+              <span>Google Drive</span>
+            </button>
+            <button type="button" class="type-choice" data-material-type="pdf">
+              <span>📕</span>
+              <span>File PDF</span>
+            </button>
+            <button type="button" class="type-choice" data-material-type="link">
+              <span>🔗</span>
+              <span>Trang web</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="materialNoteInput">Ghi chú ngắn (tùy chọn)</label>
+          <textarea id="materialNoteInput" rows="3" placeholder="VD: Xem từ phút 12:30, làm bài tập 1-5 cuối slide..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <div></div>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-soft" data-close="materialModal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu tài liệu</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: SHARE SINGLE COURSE ========== -->
+  <div id="shareCourseModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🔗 Chia sẻ môn học cho bạn bè</h2>
+        <button class="modal-close" data-close="shareCourseModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Bạn bè mở link hoặc nhập file này sẽ nhận được môn <strong id="shareCourseName"></strong> vào không gian của riêng họ mà <strong>không làm mất các môn học khác</strong> (trạng thái tiến độ sẽ tự đặt về 0%).
+        </p>
+
+        <div class="share-box">
+          <label>Cách 1: Gửi Link chia sẻ nhanh (Messenger, Zalo...)</label>
+          <div class="copy-row">
+            <input type="text" id="shareLinkInput" readonly />
+            <button type="button" id="btnCopyShareLink" class="btn btn-primary">📋 Sao chép</button>
+          </div>
+          <small id="shareLinkWarning" class="form-hint"></small>
+        </div>
+
+        <div class="share-divider">hoặc</div>
+
+        <div class="share-box">
+          <label>Cách 2: Tải file <code>.json</code> của riêng môn này</label>
+          <button type="button" id="btnExportSingleCourse" class="btn btn-soft btn-full">
+            💾 Tải file môn học (.json)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: GLOBAL BACKUP & IMPORT ========== -->
+  <div id="dataModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📦 Sao lưu & Nhập dữ liệu</h2>
+        <button class="modal-close" data-close="dataModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner">
+          🔒 Dữ liệu của bạn được lưu riêng trên trình duyệt này. Không ai có thể sửa hay xóa bài của bạn!
+        </div>
+
+        <div class="data-action-card">
+          <div>
+            <h4>📥 Nhập môn học / bản sao lưu (.json)</h4>
+            <p>Nhập file từ bạn bè hoặc từ máy tính khác. Các môn mới sẽ được <strong>thêm vào</strong> mà không xóa môn hiện có.</p>
+          </div>
+          <label class="btn btn-primary file-btn">
+            Chọn file .json
+            <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+          </label>
+        </div>
+
+        <div class="data-action-card">
+          <div>
+            <h4>🔗 Nhập từ Link chia sẻ</h4>
+            <p>Dán link chia sẻ môn học bạn bè gửi vào đây nếu mở trực tiếp chưa hiện popup.</p>
+            <div class="copy-row" style="margin-top: 8px;">
+              <input type="text" id="pasteShareLinkInput" placeholder="Dán link có chứa #share=..." />
+              <button type="button" id="btnImportFromLink" class="btn btn-soft">Mở</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="data-action-card">
+          <div>
+            <h4>💾 Sao lưu toàn bộ dữ liệu</h4>
+            <p>Tải về toàn bộ các môn học, link tài liệu và tiến độ hiện tại thành 1 file <code>.json</code>.</p>
+          </div>
+          <button type="button" id="btnExportAll" class="btn btn-soft">Tải toàn bộ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: INCOMING SHARED COURSE PREVIEW ========== -->
+  <div id="incomingShareModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>🎁 Bạn nhận được một môn học!</h2>
+        <button class="modal-close" data-close="incomingShareModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="incoming-preview-card">
+          <div id="incomingEmoji" class="incoming-emoji">📚</div>
+          <h3 id="incomingTitle">Tên môn học</h3>
+          <p id="incomingMeta">0 chương • 0 tài liệu</p>
+        </div>
+        <p class="modal-desc">
+          Môn học này sẽ được <strong>thêm mới</strong> vào trang chủ của bạn và không ảnh hưởng đến các môn hiện có.
+        </p>
+        <div class="modal-footer">
+          <div></div>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-soft" data-close="incomingShareModal">Bỏ qua</button>
+            <button type="button" id="btnConfirmIncomingShare" class="btn btn-primary">✨ Lưu vào StudyHub của tôi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== TOAST NOTIFICATION ========== -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Firebase Compat SDK (works on both Netlify https:// and local file://) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <!-- Scripts (classic defer order so it works both via double-click file:// and web hosting) -->
+  <script defer src="js/data.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/embed.js"></script>
+  <script defer src="js/share.js"></script>
+  <script defer src="js/firebase.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

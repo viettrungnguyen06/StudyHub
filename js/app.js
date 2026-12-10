@@ -1,0 +1,1242 @@
+/* ==========================================================
+   StudyHub — Main UI Controller (Personal + Firebase Shared LMS)
+   ========================================================== */
+
+(function () {
+  const Data = window.StudyHubData;
+  const Storage = window.StudyHubStorage;
+  const Embed = window.StudyHubEmbed;
+  const Share = window.StudyHubShare;
+  const Firebase = window.StudyHubFirebase;
+
+  // ---------- App Runtime State ----------
+  let state = Storage.loadState();
+  let sharedCourses = [];
+  let activeScope = "all"; // "all" | "shared" | "personal"
+  let activeCourseId = null;
+  let activeItemId = null;
+  let searchQuery = "";
+  let selectedEmoji = Data.EMOJIS[0];
+  let selectedColor = Data.CARD_COLORS[0];
+  let pendingSharedCourse = null;
+  let toastTimer = null;
+
+  // ---------- DOM References ----------
+  const el = {
+    homeView: document.getElementById("homeView"),
+    courseView: document.getElementById("courseView"),
+    coursesGrid: document.getElementById("coursesGrid"),
+    emptyCoursesState: document.getElementById("emptyCoursesState"),
+    overallStats: document.getElementById("overallStats"),
+    overallPercent: document.getElementById("overallPercent"),
+
+    syncStatusDot: document.getElementById("syncStatusDot"),
+    syncStatusText: document.getElementById("syncStatusText"),
+    scopeTabs: document.getElementById("scopeTabs"),
+    countAll: document.getElementById("countAll"),
+    countShared: document.getElementById("countShared"),
+    countPersonal: document.getElementById("countPersonal"),
+
+    searchInput: document.getElementById("searchInput"),
+    btnClearSearch: document.getElementById("btnClearSearch"),
+
+    btnLogoHome: document.getElementById("btnLogoHome"),
+    btnThemeMenu: document.getElementById("btnThemeMenu"),
+    themeDropdown: document.getElementById("themeDropdown"),
+    themeList: document.getElementById("themeList"),
+    btnDataModal: document.getElementById("btnDataModal"),
+    btnAddCourseTop: document.getElementById("btnAddCourseTop"),
+    btnEmptyAddCourse: document.getElementById("btnEmptyAddCourse"),
+    btnEmptyImport: document.getElementById("btnEmptyImport"),
+
+    // Course Detail View
+    btnBackHome: document.getElementById("btnBackHome"),
+    courseViewEmoji: document.getElementById("courseViewEmoji"),
+    courseViewTitle: document.getElementById("courseViewTitle"),
+    courseViewDesc: document.getElementById("courseViewDesc"),
+    courseProgressText: document.getElementById("courseProgressText"),
+    courseProgressPercent: document.getElementById("courseProgressPercent"),
+    courseProgressFill: document.getElementById("courseProgressFill"),
+    btnPublishToShared: document.getElementById("btnPublishToShared"),
+    btnShareCourse: document.getElementById("btnShareCourse"),
+    btnEditCurrentCourse: document.getElementById("btnEditCurrentCourse"),
+    btnAddSection: document.getElementById("btnAddSection"),
+    btnAddMaterial: document.getElementById("btnAddMaterial"),
+    sidebarItemCount: document.getElementById("sidebarItemCount"),
+    sectionsContainer: document.getElementById("sectionsContainer"),
+
+    // Viewer
+    viewerEmpty: document.getElementById("viewerEmpty"),
+    viewerContent: document.getElementById("viewerContent"),
+    btnViewerAddMaterial: document.getElementById("btnViewerAddMaterial"),
+    viewerTypeBadge: document.getElementById("viewerTypeBadge"),
+    viewerItemTitle: document.getElementById("viewerItemTitle"),
+    viewerCompleteCheck: document.getElementById("viewerCompleteCheck"),
+    viewerOpenNewTab: document.getElementById("viewerOpenNewTab"),
+    btnEditActiveItem: document.getElementById("btnEditActiveItem"),
+    btnDeleteActiveItem: document.getElementById("btnDeleteActiveItem"),
+    embedContainer: document.getElementById("embedContainer"),
+    viewerNoteBox: document.getElementById("viewerNoteBox"),
+    viewerNoteText: document.getElementById("viewerNoteText"),
+
+    // Course Modal
+    courseModal: document.getElementById("courseModal"),
+    courseModalTitle: document.getElementById("courseModalTitle"),
+    courseForm: document.getElementById("courseForm"),
+    courseIdInput: document.getElementById("courseIdInput"),
+    courseTitleInput: document.getElementById("courseTitleInput"),
+    courseDescInput: document.getElementById("courseDescInput"),
+    courseScopeGroup: document.getElementById("courseScopeGroup"),
+    courseScopeInput: document.getElementById("courseScopeInput"),
+    courseScopePicker: document.getElementById("courseScopePicker"),
+    courseEmojiInput: document.getElementById("courseEmojiInput"),
+    emojiPicker: document.getElementById("emojiPicker"),
+    colorPicker: document.getElementById("colorPicker"),
+    btnDeleteCourseInModal: document.getElementById("btnDeleteCourseInModal"),
+
+    // Section Modal
+    sectionModal: document.getElementById("sectionModal"),
+    sectionModalTitle: document.getElementById("sectionModalTitle"),
+    sectionForm: document.getElementById("sectionForm"),
+    sectionIdInput: document.getElementById("sectionIdInput"),
+    sectionTitleInput: document.getElementById("sectionTitleInput"),
+    btnDeleteSectionInModal: document.getElementById("btnDeleteSectionInModal"),
+
+    // Material Modal
+    materialModal: document.getElementById("materialModal"),
+    materialModalTitle: document.getElementById("materialModalTitle"),
+    materialForm: document.getElementById("materialForm"),
+    materialIdInput: document.getElementById("materialIdInput"),
+    materialSectionSelect: document.getElementById("materialSectionSelect"),
+    materialTitleInput: document.getElementById("materialTitleInput"),
+    materialUrlInput: document.getElementById("materialUrlInput"),
+    materialTypeSelect: document.getElementById("materialTypeSelect"),
+    materialTypePicker: document.getElementById("materialTypePicker"),
+    materialNoteInput: document.getElementById("materialNoteInput"),
+    urlAutoDetectHint: document.getElementById("urlAutoDetectHint"),
+
+    // Share Course Modal
+    shareCourseModal: document.getElementById("shareCourseModal"),
+    shareCourseName: document.getElementById("shareCourseName"),
+    shareLinkInput: document.getElementById("shareLinkInput"),
+    btnCopyShareLink: document.getElementById("btnCopyShareLink"),
+    shareLinkWarning: document.getElementById("shareLinkWarning"),
+    btnExportSingleCourse: document.getElementById("btnExportSingleCourse"),
+
+    // Global Data Modal
+    dataModal: document.getElementById("dataModal"),
+    importFileInput: document.getElementById("importFileInput"),
+    pasteShareLinkInput: document.getElementById("pasteShareLinkInput"),
+    btnImportFromLink: document.getElementById("btnImportFromLink"),
+    btnExportAll: document.getElementById("btnExportAll"),
+
+    // Incoming Shared Course Modal
+    incomingShareModal: document.getElementById("incomingShareModal"),
+    incomingEmoji: document.getElementById("incomingEmoji"),
+    incomingTitle: document.getElementById("incomingTitle"),
+    incomingMeta: document.getElementById("incomingMeta"),
+    btnConfirmIncomingShare: document.getElementById("btnConfirmIncomingShare"),
+
+    toast: document.getElementById("toast")
+  };
+
+  // ---------- Helpers ----------
+  function persist() {
+    Storage.saveState(state);
+  }
+
+  function getAllCourses() {
+    return [...sharedCourses, ...state.courses];
+  }
+
+  function findCourseById(courseId) {
+    return getAllCourses().find((c) => c.id === courseId) || null;
+  }
+
+  function getActiveCourse() {
+    return findCourseById(activeCourseId);
+  }
+
+  function findItemInCourse(course, itemId) {
+    if (!course) return null;
+    for (const sec of course.sections || []) {
+      const item = (sec.items || []).find((i) => i.id === itemId);
+      if (item) return { section: sec, item };
+    }
+    return null;
+  }
+
+  async function saveCourseChange(course) {
+    if (course.isShared) {
+      await Firebase.saveSharedCourse(course);
+    } else {
+      persist();
+    }
+  }
+
+  function setSyncStatus(status, text) {
+    if (!el.syncStatusDot || !el.syncStatusText) return;
+    el.syncStatusDot.className = `sync-dot ${status}`;
+    el.syncStatusText.textContent = text;
+  }
+
+  function showToast(message) {
+    el.toast.textContent = message;
+    el.toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.toast.classList.add("hidden");
+    }, 3000);
+  }
+
+  function openModal(modalEl) {
+    modalEl.classList.remove("hidden");
+  }
+
+  function closeModal(modalEl) {
+    modalEl.classList.add("hidden");
+  }
+
+  // ---------- Firebase Live Subscription ----------
+  function initFirebaseSync() {
+    if (!Firebase) {
+      setSyncStatus("offline", "Chế độ Offline");
+      return;
+    }
+
+    Firebase.subscribeSharedCourses(
+      (courses) => {
+        sharedCourses = courses;
+        setSyncStatus("online", `Kho Chung đã đồng bộ (${courses.length})`);
+        if (activeCourseId) {
+          renderCourseView();
+        } else {
+          renderHome();
+        }
+      },
+      () => {
+        setSyncStatus("offline", "Kho Chung chưa kết nối");
+      }
+    );
+  }
+
+  // ---------- Theme Management ----------
+  function applyTheme(themeId) {
+    const valid = Data.THEMES.some((t) => t.id === themeId) ? themeId : "sakura";
+    state.theme = valid;
+    document.documentElement.setAttribute("data-theme", valid);
+    persist();
+    renderThemeList();
+  }
+
+  function renderThemeList() {
+    el.themeList.innerHTML = Data.THEMES.map((t) => {
+      const activeClass = state.theme === t.id ? "active" : "";
+      const check = state.theme === t.id ? "✓" : "";
+      return `
+        <button type="button" class="theme-option ${activeClass}" data-theme-id="${t.id}">
+          <span class="theme-option-left">
+            <span class="theme-swatch" style="background: ${t.swatch}"></span>
+            <span>${t.name}</span>
+          </span>
+          <span>${check}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  // ---------- View Navigation ----------
+  function showHomeView() {
+    activeCourseId = null;
+    activeItemId = null;
+    el.courseView.classList.add("hidden");
+    el.homeView.classList.remove("hidden");
+    renderHome();
+  }
+
+  function openCourse(courseId, preferredItemId = null) {
+    const course = findCourseById(courseId);
+    if (!course) {
+      showHomeView();
+      return;
+    }
+    activeCourseId = course.id;
+
+    if (preferredItemId && findItemInCourse(course, preferredItemId)) {
+      activeItemId = preferredItemId;
+    } else {
+      let firstId = null;
+      for (const sec of course.sections || []) {
+        if (sec.items && sec.items.length > 0) {
+          firstId = sec.items[0].id;
+          break;
+        }
+      }
+      activeItemId = firstId;
+    }
+
+    el.homeView.classList.add("hidden");
+    el.courseView.classList.remove("hidden");
+    renderCourseView();
+  }
+
+  // ---------- Render Home Dashboard ----------
+  function renderHome() {
+    const all = getAllCourses();
+    const overall = Storage.getOverallStats(all, state.sharedProgress);
+    el.overallStats.textContent = `${overall.courseCount} môn học • ${overall.completed}/${overall.total} tài liệu đã hoàn thành`;
+    el.overallPercent.textContent = `${overall.percent}%`;
+
+    // Update scope tab counts
+    el.countAll.textContent = all.length;
+    el.countShared.textContent = sharedCourses.length;
+    el.countPersonal.textContent = state.courses.length;
+
+    let scopedCourses = all;
+    if (activeScope === "shared") scopedCourses = sharedCourses;
+    if (activeScope === "personal") scopedCourses = state.courses;
+
+    const query = searchQuery.trim().toLowerCase();
+    const filteredCourses = scopedCourses.filter((course) => {
+      if (!query) return true;
+      if (course.title.toLowerCase().includes(query)) return true;
+      if ((course.description || "").toLowerCase().includes(query)) return true;
+      return (course.sections || []).some(
+        (sec) =>
+          sec.title.toLowerCase().includes(query) ||
+          (sec.items || []).some((item) => item.title.toLowerCase().includes(query))
+      );
+    });
+
+    if (all.length === 0) {
+      el.coursesGrid.innerHTML = "";
+      el.emptyCoursesState.classList.remove("hidden");
+      return;
+    }
+
+    el.emptyCoursesState.classList.add("hidden");
+
+    if (filteredCourses.length === 0) {
+      const emptyMsg = query
+        ? `Không tìm thấy kết quả cho "${Embed.escapeHtml(searchQuery)}"`
+        : activeScope === "shared"
+          ? "Chưa có môn nào trong Kho Môn Chung 🌐"
+          : "Chưa có môn riêng nào 🔒";
+      const emptySub = query
+        ? "Thử tìm bằng từ khóa khác hoặc xóa bộ lọc tìm kiếm nhé."
+        : activeScope === "shared"
+          ? "Bấm '＋ Thêm môn' rồi chọn 'Kho Môn Chung', hoặc mở 1 môn riêng rồi bấm '☁️ Đẩy lên Kho Chung' để cả nhóm cùng học!"
+          : "Bấm '＋ Thêm môn' để tạo môn học riêng của bạn nhé.";
+
+      el.coursesGrid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-emoji">${query ? "🔍" : activeScope === "shared" ? "🌐" : "🔒"}</div>
+          <h3>${emptyMsg}</h3>
+          <p>${emptySub}</p>
+        </div>
+      `;
+      return;
+    }
+
+    el.coursesGrid.innerHTML = filteredCourses
+      .map((course) => {
+        const stats = Storage.getCourseStats(course, state.sharedProgress);
+        const safeTitle = Embed.escapeHtml(course.title);
+        const safeDesc = Embed.escapeHtml(course.description || "Bấm để mở danh sách bài học và tài liệu...");
+        const safeEmoji = Embed.escapeHtml(course.emoji || "📚");
+        const bannerColor = course.color || "#ffd6e7";
+        const scopeBadge = course.isShared
+          ? `<span class="course-scope-badge shared">🌐 Kho Chung • Tự cập nhật</span>`
+          : `<span class="course-scope-badge personal">🔒 Môn Riêng</span>`;
+
+        return `
+          <article class="course-card" data-open-course="${course.id}">
+            <div class="course-card-banner" style="background: ${bannerColor};">
+              <div class="course-card-emoji">${safeEmoji}</div>
+              <div class="course-card-actions">
+                <button type="button" class="card-mini-btn" data-share-course="${course.id}" title="Chia sẻ môn học">🔗</button>
+                <button type="button" class="card-mini-btn" data-edit-course="${course.id}" title="Chỉnh sửa môn học">✏️</button>
+              </div>
+            </div>
+            <div class="course-card-body">
+              ${scopeBadge}
+              <h2 class="course-card-title">${safeTitle}</h2>
+              <p class="course-card-desc">${safeDesc}</p>
+              <div class="progress-meta">
+                <span>${stats.completed} / ${stats.total} bài đã học</span>
+                <strong>${stats.percent}%</strong>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width: ${stats.percent}%"></div>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  // ---------- Render Course Detail View ----------
+  function renderCourseView() {
+    const course = getActiveCourse();
+    if (!course) {
+      showHomeView();
+      return;
+    }
+
+    const stats = Storage.getCourseStats(course, state.sharedProgress);
+    el.courseViewEmoji.textContent = course.emoji || "📚";
+    el.courseViewEmoji.style.background = course.color || "var(--primary-soft)";
+    el.courseViewTitle.textContent = course.isShared ? `${course.title} 🌐` : course.title;
+    el.courseViewDesc.textContent =
+      course.description ||
+      (course.isShared
+        ? "Môn thuộc Kho Chung — mọi bài học mới sẽ tự đồng bộ cho cả nhóm, tiến độ vẫn lưu riêng từng bạn."
+        : "Không gian tài liệu & bài giảng của môn học này.");
+    el.courseProgressText.textContent = `${stats.completed} / ${stats.total} bài đã học`;
+    el.courseProgressPercent.textContent = `${stats.percent}%`;
+    el.courseProgressFill.style.width = `${stats.percent}%`;
+    el.sidebarItemCount.textContent = `${stats.total} mục`;
+
+    // Show "Publish to Shared" button only for personal courses
+    el.btnPublishToShared.classList.toggle("hidden", Boolean(course.isShared));
+
+    renderSectionsSidebar(course);
+    renderViewer(course);
+  }
+
+  function renderSectionsSidebar(course) {
+    const sections = course.sections || [];
+    const query = searchQuery.trim().toLowerCase();
+
+    if (sections.length === 0) {
+      el.sectionsContainer.innerHTML = `
+        <div class="section-empty">
+          Chưa có chương nào. Bấm <strong><img src="assets/folder.png" class="inline-logo" alt="" /> + Chương</strong> hoặc <strong>＋ Thêm tài liệu</strong> để bắt đầu!
+        </div>
+      `;
+      return;
+    }
+
+    el.sectionsContainer.innerHTML = sections
+      .map((sec) => {
+        const items = (sec.items || []).filter((item) => {
+          if (!query) return true;
+          return (
+            item.title.toLowerCase().includes(query) ||
+            (item.note || "").toLowerCase().includes(query) ||
+            sec.title.toLowerCase().includes(query)
+          );
+        });
+
+        const itemsHtml =
+          items.length === 0
+            ? `<div class="section-empty">${query ? "Không có bài khớp từ khóa." : "Chưa có tài liệu trong chương này."}</div>`
+            : items
+                .map((item) => {
+                  const resolvedType = item.type === "auto" || !item.type ? Embed.detectType(item.url) : item.type;
+                  const meta = Embed.TYPE_META[resolvedType] || Embed.TYPE_META.link;
+                  const isActive = item.id === activeItemId ? "active" : "";
+                  const done = Storage.isItemCompleted(course, item, state.sharedProgress);
+                  const isDone = done ? "completed" : "";
+
+                  return `
+                    <div class="lesson-item ${isActive} ${isDone}" data-select-item="${item.id}">
+                      <input
+                        type="checkbox"
+                        class="lesson-check"
+                        data-toggle-item="${item.id}"
+                        ${done ? "checked" : ""}
+                        title="Đánh dấu đã học xong (lưu riêng trên máy bạn)"
+                      />
+                      <div class="lesson-info">
+                        <div class="lesson-title">${Embed.escapeHtml(item.title)}</div>
+                        <div class="lesson-meta">${Embed.renderTypeIcon(resolvedType)} <span>${meta.label}</span></div>
+                      </div>
+                    </div>
+                  `;
+                })
+                .join("");
+
+        return `
+          <div class="section-block">
+            <div class="section-header">
+              <span class="section-title"><img src="assets/folder.png" class="inline-logo" alt="" /> ${Embed.escapeHtml(sec.title)}</span>
+              <div class="section-actions">
+                <button type="button" class="section-mini-btn" data-add-item-to-sec="${sec.id}" title="Thêm tài liệu vào chương này">＋</button>
+                <button type="button" class="section-mini-btn" data-edit-sec="${sec.id}" title="Sửa tên chương">✏️</button>
+              </div>
+            </div>
+            <div class="lesson-list">${itemsHtml}</div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderViewer(course) {
+    const found = activeItemId ? findItemInCourse(course, activeItemId) : null;
+    if (!found) {
+      el.viewerEmpty.classList.remove("hidden");
+      el.viewerContent.classList.add("hidden");
+      return;
+    }
+
+    const { item } = found;
+    const resolvedType = item.type === "auto" || !item.type ? Embed.detectType(item.url) : item.type;
+    const meta = Embed.TYPE_META[resolvedType] || Embed.TYPE_META.link;
+    const done = Storage.isItemCompleted(course, item, state.sharedProgress);
+
+    el.viewerEmpty.classList.add("hidden");
+    el.viewerContent.classList.remove("hidden");
+
+    el.viewerTypeBadge.innerHTML = `${Embed.renderTypeIcon(resolvedType)} <span>${meta.label}</span>`;
+    el.viewerItemTitle.textContent = item.title;
+    el.viewerCompleteCheck.checked = done;
+    el.viewerOpenNewTab.href = item.url;
+    el.embedContainer.innerHTML = Embed.renderEmbedHtml(item);
+
+    if (item.note && item.note.trim()) {
+      el.viewerNoteBox.classList.remove("hidden");
+      el.viewerNoteText.textContent = item.note;
+    } else {
+      el.viewerNoteBox.classList.add("hidden");
+      el.viewerNoteText.textContent = "";
+    }
+  }
+
+  // ---------- Picker Builders ----------
+  function renderEmojiPicker() {
+    el.emojiPicker.innerHTML = Data.EMOJIS.map((em) => {
+      const active = selectedEmoji === em ? "active" : "";
+      return `<button type="button" class="emoji-chip ${active}" data-emoji="${em}">${em}</button>`;
+    }).join("");
+  }
+
+  function renderColorPicker() {
+    el.colorPicker.innerHTML = Data.CARD_COLORS.map((hex) => {
+      const active = selectedColor === hex ? "active" : "";
+      return `<button type="button" class="color-dot ${active}" data-color="${hex}" style="background:${hex};" title="${hex}"></button>`;
+    }).join("");
+  }
+
+  function setCourseScope(scopeValue) {
+    const val = scopeValue === "shared" ? "shared" : "personal";
+    el.courseScopeInput.value = val;
+    el.courseScopePicker.querySelectorAll("[data-course-scope]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.courseScope === val);
+    });
+  }
+
+  // ---------- Course CRUD ----------
+  function openCourseModal(course = null) {
+    if (course) {
+      el.courseModalTitle.textContent = course.isShared
+        ? "Chỉnh sửa môn học (Kho Chung 🌐)"
+        : "Chỉnh sửa môn học";
+      el.courseIdInput.value = course.id;
+      el.courseTitleInput.value = course.title;
+      el.courseDescInput.value = course.description || "";
+      el.courseScopeGroup.classList.add("hidden");
+      setCourseScope(course.isShared ? "shared" : "personal");
+      selectedEmoji = course.emoji || "📚";
+      selectedColor = course.color || Data.CARD_COLORS[0];
+      el.courseEmojiInput.value = selectedEmoji;
+      el.btnDeleteCourseInModal.classList.remove("hidden");
+    } else {
+      el.courseModalTitle.textContent = "Thêm môn học mới";
+      el.courseIdInput.value = "";
+      el.courseTitleInput.value = "";
+      el.courseDescInput.value = "";
+      el.courseScopeGroup.classList.remove("hidden");
+      setCourseScope(activeScope === "shared" ? "shared" : "personal");
+      const count = getAllCourses().length;
+      selectedEmoji = Data.EMOJIS[count % Data.EMOJIS.length];
+      selectedColor = Data.CARD_COLORS[count % Data.CARD_COLORS.length];
+      el.courseEmojiInput.value = selectedEmoji;
+      el.btnDeleteCourseInModal.classList.add("hidden");
+    }
+
+    renderEmojiPicker();
+    renderColorPicker();
+    openModal(el.courseModal);
+    setTimeout(() => el.courseTitleInput.focus(), 50);
+  }
+
+  async function handleCourseSubmit(e) {
+    e.preventDefault();
+    const id = el.courseIdInput.value;
+    const title = el.courseTitleInput.value.trim();
+    const description = el.courseDescInput.value.trim();
+    const emoji = el.courseEmojiInput.value.trim() || selectedEmoji || "📚";
+    const scope = el.courseScopeInput.value;
+    if (!title) return;
+
+    try {
+      if (id) {
+        const course = findCourseById(id);
+        if (course) {
+          course.title = title;
+          course.description = description;
+          course.emoji = emoji;
+          course.color = selectedColor;
+          await saveCourseChange(course);
+          showToast(course.isShared ? "Đã cập nhật môn trên Kho Chung 🌐" : "Đã cập nhật môn học ✨");
+        }
+      } else {
+        const newCourse = {
+          id: Storage.generateId(scope === "shared" ? "shared" : "course"),
+          title,
+          emoji,
+          color: selectedColor,
+          description,
+          isShared: scope === "shared",
+          sections: [
+            {
+              id: Storage.generateId("sec"),
+              title: "Chương 1: Tài liệu chung",
+              items: []
+            }
+          ]
+        };
+
+        if (scope === "shared") {
+          await Firebase.saveSharedCourse(newCourse);
+          showToast(`Đã tạo môn "${title}" trên Kho Chung 🌐`);
+        } else {
+          state.courses.unshift(newCourse);
+          persist();
+          showToast(`Đã tạo môn "${title}" 🎉`);
+        }
+      }
+
+      closeModal(el.courseModal);
+      if (activeCourseId) {
+        renderCourseView();
+      } else {
+        renderHome();
+      }
+    } catch (err) {
+      alert("Không lưu được lên Firebase Kho Chung. Kiểm tra kết nối mạng hoặc Firestore Rules nhé!\n" + err.message);
+    }
+  }
+
+  async function handleDeleteCourse() {
+    const id = el.courseIdInput.value;
+    const course = findCourseById(id);
+    if (!course) return;
+    const warning = course.isShared
+      ? `Xóa môn "${course.title}" khỏi Kho Môn Chung? Mọi người trong nhóm sẽ không thấy môn này nữa!`
+      : `Bạn có chắc muốn xóa môn "${course.title}" và toàn bộ tài liệu bên trong không?`;
+    if (!confirm(warning)) return;
+
+    try {
+      if (course.isShared) {
+        await Firebase.deleteSharedCourse(course.id);
+        showToast(`Đã xóa "${course.title}" khỏi Kho Chung`);
+      } else {
+        state.courses = state.courses.filter((c) => c.id !== id);
+        persist();
+        showToast(`Đã xóa môn "${course.title}"`);
+      }
+      closeModal(el.courseModal);
+      showHomeView();
+    } catch (err) {
+      alert("Không thể xóa trên Firebase: " + err.message);
+    }
+  }
+
+  async function handlePublishCurrentCourseToShared() {
+    const course = getActiveCourse();
+    if (!course || course.isShared) return;
+    if (!confirm(`Đẩy bản sao của môn "${course.title}" lên Kho Môn Chung để cả nhóm cùng xem và tự cập nhật khi thêm bài mới?`)) {
+      return;
+    }
+
+    try {
+      const cloned = Storage.cloneCourseForImport(course, true);
+      cloned.id = Storage.generateId("shared");
+      cloned.isShared = true;
+      await Firebase.saveSharedCourse(cloned);
+      showToast(`Đã đẩy "${course.title}" lên Kho Môn Chung 🌐`);
+      openCourse(cloned.id);
+    } catch (err) {
+      alert("Không thể đẩy lên Firebase: " + err.message);
+    }
+  }
+
+  // ---------- Section CRUD ----------
+  function openSectionModal(section = null) {
+    if (section) {
+      el.sectionModalTitle.textContent = "Đổi tên chương / chủ đề";
+      el.sectionIdInput.value = section.id;
+      el.sectionTitleInput.value = section.title;
+      el.btnDeleteSectionInModal.classList.remove("hidden");
+    } else {
+      el.sectionModalTitle.textContent = "Thêm chương / chủ đề mới";
+      el.sectionIdInput.value = "";
+      el.sectionTitleInput.value = "";
+      el.btnDeleteSectionInModal.classList.add("hidden");
+    }
+    openModal(el.sectionModal);
+    setTimeout(() => el.sectionTitleInput.focus(), 50);
+  }
+
+  async function handleSectionSubmit(e) {
+    e.preventDefault();
+    const course = getActiveCourse();
+    if (!course) return;
+    const secId = el.sectionIdInput.value;
+    const title = el.sectionTitleInput.value.trim();
+    if (!title) return;
+
+    if (secId) {
+      const sec = course.sections.find((s) => s.id === secId);
+      if (sec) sec.title = title;
+    } else {
+      course.sections.push({
+        id: Storage.generateId("sec"),
+        title,
+        items: []
+      });
+    }
+
+    try {
+      await saveCourseChange(course);
+      showToast(secId ? "Đã cập nhật tên chương" : "Đã thêm chương mới");
+      closeModal(el.sectionModal);
+      renderCourseView();
+    } catch (err) {
+      alert("Lỗi đồng bộ Firebase: " + err.message);
+    }
+  }
+
+  async function handleDeleteSection() {
+    const course = getActiveCourse();
+    if (!course) return;
+    const secId = el.sectionIdInput.value;
+    const sec = course.sections.find((s) => s.id === secId);
+    if (!sec) return;
+    if (!confirm(`Xóa chương "${sec.title}" và toàn bộ tài liệu trong chương này?`)) return;
+
+    course.sections = course.sections.filter((s) => s.id !== secId);
+    if (activeItemId && !findItemInCourse(course, activeItemId)) {
+      activeItemId = null;
+    }
+
+    try {
+      await saveCourseChange(course);
+      closeModal(el.sectionModal);
+      showToast("Đã xóa chương");
+      renderCourseView();
+    } catch (err) {
+      alert("Lỗi đồng bộ Firebase: " + err.message);
+    }
+  }
+
+  // ---------- Material CRUD ----------
+  function setMaterialType(typeValue) {
+    const val = typeValue || "auto";
+    el.materialTypeSelect.value = val;
+    if (!el.materialTypePicker) return;
+    el.materialTypePicker.querySelectorAll("[data-material-type]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.materialType === val);
+    });
+  }
+
+  async function openMaterialModal(existing = null, defaultSectionId = null) {
+    const course = getActiveCourse();
+    if (!course) return;
+
+    if (!course.sections || course.sections.length === 0) {
+      course.sections = [
+        { id: Storage.generateId("sec"), title: "Chương 1: Tài liệu chung", items: [] }
+      ];
+      await saveCourseChange(course);
+    }
+
+    el.materialSectionSelect.innerHTML = course.sections
+      .map((s) => `<option value="${s.id}">${Embed.escapeHtml(s.title)}</option>`)
+      .join("");
+
+    if (existing) {
+      el.materialModalTitle.textContent = "Chỉnh sửa tài liệu";
+      el.materialIdInput.value = existing.item.id;
+      el.materialSectionSelect.value = existing.section.id;
+      el.materialTitleInput.value = existing.item.title;
+      el.materialUrlInput.value = existing.item.url;
+      setMaterialType(existing.item.type || "auto");
+      el.materialNoteInput.value = existing.item.note || "";
+    } else {
+      el.materialModalTitle.textContent = "Thêm bài học / tài liệu mới";
+      el.materialIdInput.value = "";
+      if (defaultSectionId) {
+        el.materialSectionSelect.value = defaultSectionId;
+      }
+      el.materialTitleInput.value = "";
+      el.materialUrlInput.value = "";
+      setMaterialType("auto");
+      el.materialNoteInput.value = "";
+    }
+
+    updateUrlAutoDetectHint();
+    openModal(el.materialModal);
+    setTimeout(() => el.materialTitleInput.focus(), 50);
+  }
+
+  function updateUrlAutoDetectHint() {
+    const url = el.materialUrlInput.value.trim();
+    if (!url) {
+      el.urlAutoDetectHint.textContent = "Hệ thống sẽ tự nhận diện link YouTube / Google Drive để xem trực tiếp.";
+      return;
+    }
+    const detected = Embed.detectType(url);
+    const meta = Embed.TYPE_META[detected] || Embed.TYPE_META.link;
+    el.urlAutoDetectHint.innerHTML = `✨ Tự nhận diện: ${Embed.renderTypeIcon(detected)} <strong>${meta.label}</strong>`;
+  }
+
+  async function handleMaterialSubmit(e) {
+    e.preventDefault();
+    const course = getActiveCourse();
+    if (!course) return;
+
+    const itemId = el.materialIdInput.value;
+    const targetSecId = el.materialSectionSelect.value;
+    const title = el.materialTitleInput.value.trim();
+    const url = el.materialUrlInput.value.trim();
+    const chosenType = el.materialTypeSelect.value;
+    const type = chosenType === "auto" ? Embed.detectType(url) : chosenType;
+    const note = el.materialNoteInput.value.trim();
+
+    if (!title || !url) return;
+
+    const targetSec = course.sections.find((s) => s.id === targetSecId) || course.sections[0];
+
+    if (itemId) {
+      const existing = findItemInCourse(course, itemId);
+      if (existing) {
+        existing.item.title = title;
+        existing.item.url = url;
+        existing.item.type = type;
+        existing.item.note = note;
+
+        if (existing.section.id !== targetSec.id) {
+          existing.section.items = existing.section.items.filter((i) => i.id !== itemId);
+          targetSec.items.push(existing.item);
+        }
+        activeItemId = existing.item.id;
+      }
+    } else {
+      const newItem = {
+        id: Storage.generateId("item"),
+        title,
+        type,
+        url,
+        note,
+        completed: false
+      };
+      targetSec.items.push(newItem);
+      activeItemId = newItem.id;
+    }
+
+    try {
+      await saveCourseChange(course);
+      showToast(
+        course.isShared
+          ? "Đã cập nhật lên Kho Chung — cả nhóm sẽ thấy ngay! 🌐"
+          : itemId
+            ? "Đã cập nhật tài liệu ✨"
+            : "Đã thêm tài liệu mới 🎉"
+      );
+      closeModal(el.materialModal);
+      renderCourseView();
+    } catch (err) {
+      alert("Lỗi đồng bộ Firebase: " + err.message);
+    }
+  }
+
+  function toggleItemCompletion(itemId, isCompleted) {
+    const course = getActiveCourse();
+    const found = findItemInCourse(course, itemId);
+    if (!found) return;
+
+    if (course.isShared) {
+      state.sharedProgress[itemId] = Boolean(isCompleted);
+    } else {
+      found.item.completed = Boolean(isCompleted);
+    }
+    persist();
+    renderCourseView();
+  }
+
+  async function deleteActiveItem() {
+    const course = getActiveCourse();
+    const found = findItemInCourse(course, activeItemId);
+    if (!found) return;
+    if (!confirm(`Xóa tài liệu "${found.item.title}"?`)) return;
+
+    found.section.items = found.section.items.filter((i) => i.id !== activeItemId);
+    activeItemId = null;
+    for (const sec of course.sections) {
+      if (sec.items.length > 0) {
+        activeItemId = sec.items[0].id;
+        break;
+      }
+    }
+
+    try {
+      await saveCourseChange(course);
+      showToast("Đã xóa tài liệu");
+      renderCourseView();
+    } catch (err) {
+      alert("Lỗi đồng bộ Firebase: " + err.message);
+    }
+  }
+
+  // ---------- Share & Export / Import ----------
+  let sharingCourseId = null;
+
+  function openShareCourseModal(courseId) {
+    const course = findCourseById(courseId);
+    if (!course) return;
+    sharingCourseId = course.id;
+    el.shareCourseName.textContent = `${course.emoji || "📚"} ${course.title}`;
+
+    const shareUrl = Share.createShareUrl(course);
+    el.shareLinkInput.value = shareUrl;
+
+    if (window.location.protocol === "file:") {
+      el.shareLinkWarning.textContent =
+        "💡 Lưu ý: Bạn đang mở file trên máy (file://). Mở web bằng link Netlify để tạo link https:// gửi cho bạn bè nhé!";
+    } else if (shareUrl.length > 3500) {
+      el.shareLinkWarning.textContent =
+        "⚠️ Môn học này có rất nhiều tài liệu nên link khá dài — khuyên dùng Cách 2 (file .json) hoặc đẩy lên Kho Môn Chung.";
+    } else {
+      el.shareLinkWarning.textContent = "✨ Link gọn đẹp! Gửi qua Messenger/Zalo là bạn bè mở và lưu được ngay.";
+    }
+
+    openModal(el.shareCourseModal);
+  }
+
+  function handleCopyShareLink() {
+    el.shareLinkInput.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(el.shareLinkInput.value).then(() => {
+        showToast("Đã sao chép link chia sẻ! 📋");
+      });
+    } else {
+      document.execCommand("copy");
+      showToast("Đã sao chép link chia sẻ! 📋");
+    }
+  }
+
+  function handleExportSingleCourse() {
+    const course = findCourseById(sharingCourseId);
+    if (!course) return;
+    const payload = {
+      kind: "studyhub-course",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      course: Storage.cloneCourseForImport(course, true)
+    };
+    const filename = `studyhub-${Storage.slugify(course.title)}.json`;
+    Storage.downloadJsonFile(filename, payload);
+    showToast("Đã tải file môn học (.json) 💾");
+  }
+
+  function handleExportAll() {
+    const filename = `studyhub-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    Storage.downloadJsonFile(filename, state);
+    showToast("Đã tải bản sao lưu toàn bộ Môn Riêng 💾");
+  }
+
+  function handleImportFile(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const result = Share.parseUploadedJson(reader.result);
+        const resetProgress = result.kind === "single";
+        const importedCourses = result.courses.map((c) =>
+          Storage.cloneCourseForImport(c, resetProgress)
+        );
+        state.courses = [...importedCourses, ...state.courses];
+        persist();
+        closeModal(el.dataModal);
+        showHomeView();
+        showToast(`Đã nhập thành công ${importedCourses.length} môn học! 🎉`);
+      } catch (err) {
+        alert("Không thể đọc file này. Hãy chọn đúng file .json xuất từ StudyHub nhé!");
+      } finally {
+        el.importFileInput.value = "";
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function openIncomingSharePreview(courseData) {
+    pendingSharedCourse = courseData;
+    const secCount = (courseData.sections || []).length;
+    let itemCount = 0;
+    (courseData.sections || []).forEach((s) => {
+      itemCount += (s.items || []).length;
+    });
+
+    el.incomingEmoji.textContent = courseData.emoji || "📚";
+    el.incomingTitle.textContent = courseData.title || "Môn học được chia sẻ";
+    el.incomingMeta.textContent = `${secCount} chương • ${itemCount} tài liệu`;
+    openModal(el.incomingShareModal);
+  }
+
+  function handleConfirmIncomingShare() {
+    if (!pendingSharedCourse) return;
+    const cloned = Storage.cloneCourseForImport(pendingSharedCourse, true);
+    state.courses.unshift(cloned);
+    persist();
+    pendingSharedCourse = null;
+    closeModal(el.incomingShareModal);
+
+    if (window.location.hash.startsWith("#share=")) {
+      history.replaceState(null, "", window.location.href.split("#")[0]);
+    }
+
+    openCourse(cloned.id);
+    showToast(`Đã thêm môn "${cloned.title}" vào StudyHub của bạn! 🎉`);
+  }
+
+  function checkUrlForSharedCourse() {
+    const shared = Share.parseShareFromUrl(window.location.hash);
+    if (shared) {
+      openIncomingSharePreview(shared);
+    }
+  }
+
+  // ---------- Event Listeners ----------
+  function bindEvents() {
+    el.btnLogoHome.addEventListener("click", showHomeView);
+    el.btnBackHome.addEventListener("click", showHomeView);
+    el.btnAddCourseTop.addEventListener("click", () => openCourseModal(null));
+    el.btnEmptyAddCourse.addEventListener("click", () => openCourseModal(null));
+    el.btnEmptyImport.addEventListener("click", () => openModal(el.dataModal));
+    el.btnDataModal.addEventListener("click", () => openModal(el.dataModal));
+
+    // Scope Tabs
+    el.scopeTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-scope]");
+      if (!btn) return;
+      activeScope = btn.dataset.scope;
+      el.scopeTabs.querySelectorAll("[data-scope]").forEach((t) => {
+        t.classList.toggle("active", t.dataset.scope === activeScope);
+      });
+      renderHome();
+    });
+
+    // Search
+    el.searchInput.addEventListener("input", () => {
+      searchQuery = el.searchInput.value;
+      el.btnClearSearch.classList.toggle("hidden", !searchQuery);
+      if (activeCourseId) {
+        renderSectionsSidebar(getActiveCourse());
+      } else {
+        renderHome();
+      }
+    });
+
+    el.btnClearSearch.addEventListener("click", () => {
+      searchQuery = "";
+      el.searchInput.value = "";
+      el.btnClearSearch.classList.add("hidden");
+      if (activeCourseId) {
+        renderSectionsSidebar(getActiveCourse());
+      } else {
+        renderHome();
+      }
+    });
+
+    // Theme dropdown
+    el.btnThemeMenu.addEventListener("click", (e) => {
+      e.stopPropagation();
+      el.themeDropdown.classList.toggle("hidden");
+    });
+
+    el.themeList.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-theme-id]");
+      if (!btn) return;
+      applyTheme(btn.dataset.themeId);
+      el.themeDropdown.classList.add("hidden");
+      showToast("Đã đổi màu giao diện 🎨");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!el.themeDropdown.contains(e.target) && !el.btnThemeMenu.contains(e.target)) {
+        el.themeDropdown.classList.add("hidden");
+      }
+    });
+
+    // Courses Grid delegation
+    el.coursesGrid.addEventListener("click", (e) => {
+      const shareBtn = e.target.closest("[data-share-course]");
+      if (shareBtn) {
+        e.stopPropagation();
+        openShareCourseModal(shareBtn.dataset.shareCourse);
+        return;
+      }
+
+      const editBtn = e.target.closest("[data-edit-course]");
+      if (editBtn) {
+        e.stopPropagation();
+        openCourseModal(findCourseById(editBtn.dataset.editCourse));
+        return;
+      }
+
+      const card = e.target.closest("[data-open-course]");
+      if (card) {
+        openCourse(card.dataset.openCourse);
+      }
+    });
+
+    // Course Detail header actions
+    el.btnPublishToShared.addEventListener("click", handlePublishCurrentCourseToShared);
+    el.btnShareCourse.addEventListener("click", () => {
+      if (activeCourseId) openShareCourseModal(activeCourseId);
+    });
+    el.btnEditCurrentCourse.addEventListener("click", () => {
+      const course = getActiveCourse();
+      if (course) openCourseModal(course);
+    });
+    el.btnAddSection.addEventListener("click", () => openSectionModal(null));
+    el.btnAddMaterial.addEventListener("click", () => openMaterialModal(null));
+    el.btnViewerAddMaterial.addEventListener("click", () => openMaterialModal(null));
+
+    // Sidebar delegation
+    el.sectionsContainer.addEventListener("click", (e) => {
+      const addBtn = e.target.closest("[data-add-item-to-sec]");
+      if (addBtn) {
+        openMaterialModal(null, addBtn.dataset.addItemToSec);
+        return;
+      }
+
+      const editSecBtn = e.target.closest("[data-edit-sec]");
+      if (editSecBtn) {
+        const course = getActiveCourse();
+        const sec = course && course.sections.find((s) => s.id === editSecBtn.dataset.editSec);
+        if (sec) openSectionModal(sec);
+        return;
+      }
+
+      const checkbox = e.target.closest("[data-toggle-item]");
+      if (checkbox) {
+        e.stopPropagation();
+        toggleItemCompletion(checkbox.dataset.toggleItem, checkbox.checked);
+        return;
+      }
+
+      const lessonRow = e.target.closest("[data-select-item]");
+      if (lessonRow) {
+        activeItemId = lessonRow.dataset.selectItem;
+        renderCourseView();
+      }
+    });
+
+    // Viewer actions
+    el.viewerCompleteCheck.addEventListener("change", () => {
+      if (activeItemId) {
+        toggleItemCompletion(activeItemId, el.viewerCompleteCheck.checked);
+      }
+    });
+
+    el.btnEditActiveItem.addEventListener("click", () => {
+      const found = findItemInCourse(getActiveCourse(), activeItemId);
+      if (found) openMaterialModal(found);
+    });
+
+    el.btnDeleteActiveItem.addEventListener("click", deleteActiveItem);
+
+    // Course Modal pickers & form
+    el.courseScopePicker.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-course-scope]");
+      if (!btn) return;
+      setCourseScope(btn.dataset.courseScope);
+    });
+
+    el.emojiPicker.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-emoji]");
+      if (!chip) return;
+      selectedEmoji = chip.dataset.emoji;
+      el.courseEmojiInput.value = selectedEmoji;
+      renderEmojiPicker();
+    });
+
+    el.colorPicker.addEventListener("click", (e) => {
+      const dot = e.target.closest("[data-color]");
+      if (!dot) return;
+      selectedColor = dot.dataset.color;
+      renderColorPicker();
+    });
+
+    el.courseForm.addEventListener("submit", handleCourseSubmit);
+    el.btnDeleteCourseInModal.addEventListener("click", handleDeleteCourse);
+
+    // Section Modal form
+    el.sectionForm.addEventListener("submit", handleSectionSubmit);
+    el.btnDeleteSectionInModal.addEventListener("click", handleDeleteSection);
+
+    // Material Modal form
+    el.materialUrlInput.addEventListener("input", updateUrlAutoDetectHint);
+    el.materialTypePicker.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-material-type]");
+      if (!btn) return;
+      setMaterialType(btn.dataset.materialType);
+    });
+    el.materialForm.addEventListener("submit", handleMaterialSubmit);
+
+    // Share & Data Modals
+    el.btnCopyShareLink.addEventListener("click", handleCopyShareLink);
+    el.btnExportSingleCourse.addEventListener("click", handleExportSingleCourse);
+    el.btnExportAll.addEventListener("click", handleExportAll);
+    el.importFileInput.addEventListener("change", handleImportFile);
+    el.btnImportFromLink.addEventListener("click", () => {
+      const raw = el.pasteShareLinkInput.value.trim();
+      const parsed = Share.parseShareFromUrl(raw);
+      if (!parsed) {
+        alert("Link không hợp lệ hoặc không chứa dữ liệu chia sẻ (#share=...).");
+        return;
+      }
+      el.pasteShareLinkInput.value = "";
+      closeModal(el.dataModal);
+      openIncomingSharePreview(parsed);
+    });
+    el.btnConfirmIncomingShare.addEventListener("click", handleConfirmIncomingShare);
+
+    // Modal close buttons & backdrop click
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const modal = document.getElementById(btn.dataset.close);
+        if (modal) closeModal(modal);
+      });
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal(backdrop);
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop").forEach((m) => closeModal(m));
+        el.themeDropdown.classList.add("hidden");
+      }
+    });
+
+    window.addEventListener("hashchange", checkUrlForSharedCourse);
+  }
+
+  // ---------- Boot ----------
+  applyTheme(state.theme || "sakura");
+  bindEvents();
+  showHomeView();
+  checkUrlForSharedCourse();
+  initFirebaseSync();
+})();
