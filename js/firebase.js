@@ -50,6 +50,14 @@ window.StudyHubFirebase = (function () {
     });
   }
 
+  function normalizeAuthEmail(identifier) {
+    const clean = String(identifier || "").trim().toLowerCase();
+    if (!clean) return "";
+    if (clean.includes("@")) return clean;
+    const safeUser = clean.replace(/[^a-z0-9._-]/g, "");
+    return safeUser ? `${safeUser}@studyhub.app` : "";
+  }
+
   async function signInWithGoogle() {
     if (!isReady && !init()) {
       throw new Error("Chưa tải được Firebase Auth.");
@@ -60,6 +68,33 @@ window.StudyHubFirebase = (function () {
     const provider = new window.firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     const result = await auth.signInWithPopup(provider);
+    return result.user;
+  }
+
+  async function signInWithAccount(identifier, password) {
+    if (!isReady && !init()) {
+      throw new Error("Chưa tải được Firebase Auth.");
+    }
+    const email = normalizeAuthEmail(identifier);
+    if (!email) {
+      throw new Error("Vui lòng nhập tên đăng nhập hoặc email hợp lệ.");
+    }
+    const result = await auth.signInWithEmailAndPassword(email, password);
+    return result.user;
+  }
+
+  async function registerWithAccount(identifier, password, displayName) {
+    if (!isReady && !init()) {
+      throw new Error("Chưa tải được Firebase Auth.");
+    }
+    const email = normalizeAuthEmail(identifier);
+    if (!email) {
+      throw new Error("Tên đăng nhập chỉ nên gồm chữ không dấu, số, dấu chấm hoặc gạch dưới.");
+    }
+    const result = await auth.createUserWithEmailAndPassword(email, password);
+    if (displayName && displayName.trim() && result.user) {
+      await result.user.updateProfile({ displayName: displayName.trim() });
+    }
     return result.user;
   }
 
@@ -200,6 +235,8 @@ window.StudyHubFirebase = (function () {
     isConnected: () => isReady,
     onAuthStateChanged,
     signInWithGoogle,
+    signInWithAccount,
+    registerWithAccount,
     signOut,
     subscribeUserData,
     stopUserSync,

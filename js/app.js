@@ -27,6 +27,7 @@
   let selectedColor = Data.CARD_COLORS[0];
   let draftProfileAvatarDataUrl = "";
   let draftProfileEmoji = "";
+  let authMode = "login"; // "login" | "register"
   let pendingSharedCourse = null;
   let toastTimer = null;
 
@@ -56,6 +57,7 @@
     themeList: document.getElementById("themeList"),
     btnDataModal: document.getElementById("btnDataModal"),
     btnAddCourseTop: document.getElementById("btnAddCourseTop"),
+    btnOpenAuth: document.getElementById("btnOpenAuth"),
     btnGoogleLogin: document.getElementById("btnGoogleLogin"),
     userChip: document.getElementById("userChip"),
     btnOpenProfile: document.getElementById("btnOpenProfile"),
@@ -63,6 +65,18 @@
     userAvatarEmoji: document.getElementById("userAvatarEmoji"),
     userName: document.getElementById("userName"),
     btnLogout: document.getElementById("btnLogout"),
+    btnLogoutInProfile: document.getElementById("btnLogoutInProfile"),
+
+    // Auth Modal
+    authModal: document.getElementById("authModal"),
+    authModeTabs: document.getElementById("authModeTabs"),
+    authAccountForm: document.getElementById("authAccountForm"),
+    authDisplayNameGroup: document.getElementById("authDisplayNameGroup"),
+    authDisplayNameInput: document.getElementById("authDisplayNameInput"),
+    authIdentifierInput: document.getElementById("authIdentifierInput"),
+    authPasswordInput: document.getElementById("authPasswordInput"),
+    authErrorBox: document.getElementById("authErrorBox"),
+    btnAuthSubmit: document.getElementById("btnAuthSubmit"),
 
     // Profile Modal
     profileModal: document.getElementById("profileModal"),
@@ -243,9 +257,12 @@
   function renderAuthUI(user) {
     const prof = getEffectiveProfile();
 
-    if (el.btnGoogleLogin && el.btnLogout) {
-      el.btnGoogleLogin.classList.toggle("hidden", Boolean(user));
+    if (el.btnOpenAuth && el.btnLogout) {
+      el.btnOpenAuth.classList.toggle("hidden", Boolean(user));
       el.btnLogout.classList.toggle("hidden", !user);
+    }
+    if (el.btnLogoutInProfile) {
+      el.btnLogoutInProfile.classList.toggle("hidden", !user);
     }
 
     if (el.userAvatar && el.userAvatarEmoji) {
@@ -350,30 +367,117 @@
     showToast("Đã cập nhật hồ sơ của bạn ✨");
   }
 
+  function setAuthMode(mode) {
+    authMode = mode === "register" ? "register" : "login";
+    el.authModeTabs.querySelectorAll("[data-auth-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.authMode === authMode);
+    });
+    el.authDisplayNameGroup.classList.toggle("hidden", authMode !== "register");
+    el.btnAuthSubmit.textContent = authMode === "register" ? "Tạo tài khoản & Đăng nhập" : "Đăng nhập";
+    el.authErrorBox.classList.add("hidden");
+  }
+
+  function showAuthError(msg) {
+    el.authErrorBox.textContent = msg;
+    el.authErrorBox.classList.remove("hidden");
+  }
+
+  function openAuthModal() {
+    setAuthMode("login");
+    el.authAccountForm.reset();
+    el.authErrorBox.classList.add("hidden");
+    openModal(el.authModal);
+  }
+
+  function translateFirebaseAuthError(err) {
+    const code = (err && err.code) || "";
+    if (code === "auth/operation-not-allowed") {
+      return "Chưa bật phương thức 'Email/Password' trong Firebase Console (Authentication → Sign-in method).";
+    }
+    if (code === "auth/email-already-in-use") {
+      return "Tên đăng nhập hoặc Email này đã có người tạo rồi. Hãy chọn tên khác hoặc chuyển sang tab Đăng nhập.";
+    }
+    if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+      return "Sai tên đăng nhập/email hoặc mật khẩu.";
+    }
+    if (code === "auth/weak-password") {
+      return "Mật khẩu cần ít nhất 6 ký tự.";
+    }
+    if (code === "auth/invalid-email") {
+      return "Tên đăng nhập hoặc Email không hợp lệ.";
+    }
+    if (code === "auth/unauthorized-domain") {
+      return "Tên miền này chưa được thêm vào Authorized domains trên Firebase.";
+    }
+    return (err && err.message) || "Có lỗi xảy ra khi đăng nhập.";
+  }
+
+  async function handleAccountFormSubmit(e) {
+    e.preventDefault();
+    if (!Firebase) return;
+    if (window.location.protocol === "file:") {
+      showAuthError("Đăng nhập chỉ hoạt động khi mở bằng link web (https://...).");
+      return;
+    }
+
+    el.authErrorBox.classList.add("hidden");
+    const identifier = el.authIdentifierInput.value.trim();
+    const password = el.authPasswordInput.value;
+    const displayName = el.authDisplayNameInput.value.trim();
+
+    el.btnAuthSubmit.disabled = true;
+    try {
+      if (authMode === "register") {
+        const user = await Firebase.registerWithAccount(identifier, password, displayName);
+        if (displayName) {
+          state.profile = { name: displayName, avatarDataUrl: "", avatarEmoji: "🎓" };
+        }
+        closeModal(el.authModal);
+        showToast(`Đã tạo tài khoản thành công! Chào ${displayName || identifier} 🎉`);
+        return user;
+      } else {
+        await Firebase.signInWithAccount(identifier, password);
+        closeModal(el.authModal);
+        showToast("Đăng nhập thành công! Đang tải dữ liệu... ☁️");
+      }
+    } catch (err) {
+      showAuthError(translateFirebaseAuthError(err));
+    } finally {
+      el.btnAuthSubmit.disabled = false;
+    }
+  }
+
   async function handleGoogleLogin() {
     if (!Firebase) return;
     if (window.location.protocol === "file:") {
-      alert("Đăng nhập Google chỉ hoạt động khi mở bằng đường link web (https://... trên Netlify hoặc localhost). Bạn mở link Netlify rồi bấm Đăng nhập nhé!");
+      showAuthError("Đăng nhập Google chỉ hoạt động khi mở bằng đường link web (https://...).");
       return;
     }
+    el.authErrorBox.classList.add("hidden");
     try {
       const user = await Firebase.signInWithGoogle();
+      closeModal(el.authModal);
       showToast(`Chào ${user.displayName || "bạn"}! Đang đồng bộ dữ liệu... ☁️`);
     } catch (err) {
       if (err && err.code === "auth/popup-closed-by-user") return;
-      if (err && err.code === "auth/unauthorized-domain") {
-        alert("Tên miền này chưa được thêm vào Authorized domains trên Firebase Authentication Settings!");
-        return;
-      }
-      alert("Không thể đăng nhập Google: " + (err && err.message ? err.message : err));
+      showAuthError(translateFirebaseAuthError(err));
     }
   }
 
   async function handleLogout() {
     if (!Firebase) return;
-    if (!confirm("Đăng xuất khỏi tài khoản Google trên trình duyệt này?")) return;
+    if (!confirm("Đăng xuất khỏi tài khoản hiện tại trên trình duyệt này?")) return;
     await Firebase.signOut();
-    showToast("Đã đăng xuất 👋");
+    closeModal(el.profileModal);
+    // Reset local browser workspace cleanly so switching to another account never leaks courses
+    state = Data.createDefaultData();
+    state.sharedProgress = {};
+    state.profile = { name: "", avatarDataUrl: "", avatarEmoji: "" };
+    Storage.saveState(state);
+    applyTheme(state.theme || "sakura");
+    renderAuthUI(null);
+    showHomeView();
+    showToast("Đã đăng xuất — sẵn sàng đăng nhập tài khoản khác 👋");
   }
 
   function initFirebaseSync() {
@@ -1243,8 +1347,16 @@
     el.btnEmptyAddCourse.addEventListener("click", () => openCourseModal(null));
     el.btnEmptyImport.addEventListener("click", () => openModal(el.dataModal));
     el.btnDataModal.addEventListener("click", () => openModal(el.dataModal));
+    el.btnOpenAuth.addEventListener("click", openAuthModal);
     el.btnGoogleLogin.addEventListener("click", handleGoogleLogin);
     el.btnLogout.addEventListener("click", handleLogout);
+    el.btnLogoutInProfile.addEventListener("click", handleLogout);
+    el.authModeTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-auth-mode]");
+      if (!btn) return;
+      setAuthMode(btn.dataset.authMode);
+    });
+    el.authAccountForm.addEventListener("submit", handleAccountFormSubmit);
     el.btnOpenProfile.addEventListener("click", openProfileModal);
     el.profileNameInput.addEventListener("input", updateProfilePreview);
     el.profileAvatarFileInput.addEventListener("change", handleProfileAvatarUpload);
