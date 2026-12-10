@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <!-- ========== TOP NAVIGATION BAR ========== -->
@@ -33,10 +33,9 @@
     </div>
 
     <div class="topbar-right">
-      <button id="btnSpotifyToggle" class="btn btn-soft btn-spotify-toggle" title="Mở trình phát nhạc Spotify">
-        <span class="spotify-dot"></span>
-        <span>🎵</span>
-        <span class="hide-sm">Spotify</span>
+      <button id="btnSpotifyToggle" class="btn btn-soft btn-spotify-toggle" title="Mở trình phát nhạc Spotify & YouTube">
+        <img src="assets/spotify.png" class="inline-logo" alt="Spotify" />
+        <span class="hide-sm">Nhạc</span>
       </button>
 
       <div class="theme-picker-wrap">
@@ -575,12 +574,12 @@
     </div>
   </div>
 
-  <!-- ========== FLOATING SPOTIFY MUSIC PLAYER ========== -->
-  <aside id="spotifyPanel" class="spotify-panel hidden" aria-label="Trình phát nhạc Spotify">
+  <!-- ========== FLOATING SPOTIFY & YOUTUBE MUSIC PLAYER ========== -->
+  <aside id="spotifyPanel" class="spotify-panel hidden" aria-label="Trình phát nhạc Spotify & YouTube">
     <div class="spotify-panel-header">
       <div class="spotify-panel-title">
-        <span class="spotify-dot"></span>
-        <strong>Spotify Học Tập</strong>
+        <img src="assets/spotify.png" class="inline-logo" alt="Spotify" />
+        <strong>Nhạc Spotify & YouTube</strong>
       </div>
       <div class="spotify-panel-controls">
         <button type="button" id="btnSpotifyExpand" class="spotify-ctrl-btn" title="Phóng to / Thu gọn khung phát">↕</button>
@@ -594,7 +593,7 @@
         <input
           type="url"
           id="spotifyUrlInput"
-          placeholder="Dán link Spotify (playlist, bài hát, album)..."
+          placeholder="Dán link Spotify hoặc YouTube (nhạc, playlist)..."
           required
         />
         <div class="spotify-add-row">
@@ -611,7 +610,7 @@
       <div id="spotifyList" class="spotify-list"></div>
 
       <div id="spotifyEmbedWrap" class="spotify-embed-wrap"></div>
-      <div class="spotify-tip">💡 Đăng nhập Spotify trên trình duyệt để nghe trọn bài khi học nhé!</div>
+      <div class="spotify-tip">💡 Hỗ trợ cả link <strong>Spotify</strong> (bài hát, playlist) và <strong>YouTube</strong> (video, live lofi, playlist)!</div>
     </div>
   </aside>
 
@@ -624,11 +623,11 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <!-- Scripts (classic defer order so it works both via double-click file:// and web hosting) -->
-  <script defer src="js/data.js?v=6"></script>
-  <script defer src="js/storage.js?v=6"></script>
-  <script defer src="js/embed.js?v=6"></script>
-  <script defer src="js/share.js?v=6"></script>
-  <script defer src="js/firebase.js?v=6"></script>
-  <script defer src="js/app.js?v=6"></script>
+  <script defer src="js/data.js?v=7"></script>
+  <script defer src="js/storage.js?v=7"></script>
+  <script defer src="js/embed.js?v=7"></script>
+  <script defer src="js/share.js?v=7"></script>
+  <script defer src="js/firebase.js?v=7"></script>
+  <script defer src="js/app.js?v=7"></script>
 </body>
 </html>

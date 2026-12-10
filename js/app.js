@@ -571,6 +571,14 @@
     return state.spotifyItems;
   }
 
+  function resolveMusicEmbed(url) {
+    const sp = Embed.buildSpotifyEmbedUrl(url);
+    if (sp) return { provider: "spotify", embedUrl: sp };
+    const yt = Embed.buildYouTubeMusicEmbedUrl(url);
+    if (yt) return { provider: "youtube", embedUrl: yt };
+    return null;
+  }
+
   function renderSpotifyList() {
     const items = ensureSpotifyItems();
     if (!activeSpotifyId && items.length > 0) {
@@ -580,9 +588,13 @@
     el.spotifyList.innerHTML = items
       .map((item) => {
         const activeClass = item.id === activeSpotifyId ? "active" : "";
+        const resolved = resolveMusicEmbed(item.url);
+        const logoSrc = resolved && resolved.provider === "youtube"
+          ? "assets/youtube.png"
+          : "assets/spotify.png";
         return `
           <div class="spotify-chip ${activeClass}" data-spotify-select="${item.id}" title="${Embed.escapeHtml(item.title)}">
-            <span>🎵</span>
+            <img src="${logoSrc}" class="inline-logo" alt="" />
             <span class="spotify-chip-label">${Embed.escapeHtml(item.title)}</span>
             <button type="button" class="spotify-chip-del" data-spotify-del="${item.id}" title="Xóa khỏi danh sách">✕</button>
           </div>
@@ -597,22 +609,23 @@
     const items = ensureSpotifyItems();
     const active = items.find((i) => i.id === activeSpotifyId) || items[0] || null;
     if (!active) {
-      el.spotifyEmbedWrap.innerHTML = `<div class="spotify-tip">Dán link Spotify ở trên để bắt đầu nghe nhạc 🎧</div>`;
+      el.spotifyEmbedWrap.innerHTML = `<div class="spotify-tip">Dán link Spotify hoặc YouTube ở trên để nghe nhạc 🎧</div>`;
       spotifyEmbedLoadedId = null;
       return;
     }
     if (spotifyEmbedLoadedId === active.id) return;
-    const embedUrl = Embed.buildSpotifyEmbedUrl(active.url);
-    if (!embedUrl) {
-      el.spotifyEmbedWrap.innerHTML = `<div class="spotify-tip">Link Spotify này không hợp lệ.</div>`;
+    const resolved = resolveMusicEmbed(active.url);
+    if (!resolved) {
+      el.spotifyEmbedWrap.innerHTML = `<div class="spotify-tip">Link nhạc này không hợp lệ.</div>`;
       spotifyEmbedLoadedId = null;
       return;
     }
     spotifyEmbedLoadedId = active.id;
     el.spotifyEmbedWrap.innerHTML = `
       <iframe
-        src="${Embed.escapeHtml(embedUrl)}"
-        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        src="${Embed.escapeHtml(resolved.embedUrl)}"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+        allowfullscreen
         loading="lazy"
       ></iframe>
     `;
@@ -635,14 +648,19 @@
   function handleSpotifyAdd(e) {
     e.preventDefault();
     const url = el.spotifyUrlInput.value.trim();
-    const embedUrl = Embed.buildSpotifyEmbedUrl(url);
-    if (!embedUrl) {
-      alert("Link chưa đúng định dạng Spotify! Hãy copy link bài hát, playlist hoặc album từ Spotify (dạng https://open.spotify.com/...).");
+    const resolved = resolveMusicEmbed(url);
+    if (!resolved) {
+      alert("Link chưa đúng định dạng Spotify hoặc YouTube! Hãy dán link open.spotify.com/... hoặc youtube.com/... / youtu.be/...");
       return;
     }
     const customTitle = el.spotifyTitleInput.value.trim();
-    const kindMatch = url.match(/\/(track|playlist|album|episode|show|artist)\//i);
-    const defaultLabel = kindMatch ? `Spotify ${kindMatch[1]}` : "Nhạc Spotify";
+    let defaultLabel = "Nhạc Spotify";
+    if (resolved.provider === "youtube") {
+      defaultLabel = url.includes("list=") ? "YouTube Playlist" : "Nhạc YouTube";
+    } else {
+      const kindMatch = url.match(/\/(track|playlist|album|episode|show|artist)\//i);
+      defaultLabel = kindMatch ? `Spotify ${kindMatch[1]}` : "Nhạc Spotify";
+    }
     const newItem = {
       id: Storage.generateId("sp"),
       title: customTitle || defaultLabel,

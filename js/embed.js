@@ -6,7 +6,7 @@ window.StudyHubEmbed = {
   TYPE_META: {
     youtube: { icon: "▶️", logo: "assets/youtube.png", label: "Video YouTube" },
     drive: { icon: "📄", logo: "assets/drive.png", label: "Google Drive" },
-    spotify: { icon: "🎵", label: "Spotify" },
+    spotify: { icon: "🎵", logo: "assets/spotify.png", label: "Spotify" },
     pdf: { icon: "📕", label: "Tài liệu PDF" },
     link: { icon: "🔗", label: "Trang web" }
   },
@@ -56,12 +56,39 @@ window.StudyHubEmbed = {
       if (host === "youtu.be") {
         return parsed.pathname.slice(1).split("/")[0] || null;
       }
-      if (host === "youtube.com" || host === "m.youtube.com") {
+      if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
         if (parsed.pathname === "/watch") {
           return parsed.searchParams.get("v");
         }
         const match = parsed.pathname.match(/^\/(embed|shorts|live)\/([^/?]+)/);
         if (match) return match[2];
+      }
+    } catch (e) {
+      return null;
+    }
+    return null;
+  },
+
+  buildYouTubeMusicEmbedUrl(url) {
+    try {
+      const parsed = new URL(url);
+      const host = parsed.hostname.replace(/^www\./, "");
+      if (
+        host !== "youtu.be" &&
+        host !== "youtube.com" &&
+        host !== "m.youtube.com" &&
+        host !== "music.youtube.com"
+      ) {
+        return null;
+      }
+      const listId = parsed.searchParams.get("list");
+      const videoId = this.extractYouTubeId(url);
+      if (videoId) {
+        const listPart = listId ? `&list=${encodeURIComponent(listId)}` : "";
+        return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0${listPart}`;
+      }
+      if (listId) {
+        return `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(listId)}`;
       }
     } catch (e) {
       return null;
