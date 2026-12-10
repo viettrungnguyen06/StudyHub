@@ -9,6 +9,11 @@
   const Share = window.StudyHubShare;
   const Firebase = window.StudyHubFirebase;
 
+  const PROFILE_EMOJIS = [
+    "🐱", "🦊", "🐻", "🐰", "🐼", "🐸",
+    "🦄", "🐥", "🌸", "⭐", "🚀", "🎓"
+  ];
+
   // ---------- App Runtime State ----------
   let state = Storage.loadState();
   let sharedCourses = [];
@@ -20,12 +25,15 @@
   let searchQuery = "";
   let selectedEmoji = Data.EMOJIS[0];
   let selectedColor = Data.CARD_COLORS[0];
+  let draftProfileAvatarDataUrl = "";
+  let draftProfileEmoji = "";
   let pendingSharedCourse = null;
   let toastTimer = null;
 
   // ---------- DOM References ----------
   const el = {
     homeView: document.getElementById("homeView"),
+    homePageTitle: document.getElementById("homePageTitle"),
     courseView: document.getElementById("courseView"),
     coursesGrid: document.getElementById("coursesGrid"),
     emptyCoursesState: document.getElementById("emptyCoursesState"),
@@ -50,9 +58,23 @@
     btnAddCourseTop: document.getElementById("btnAddCourseTop"),
     btnGoogleLogin: document.getElementById("btnGoogleLogin"),
     userChip: document.getElementById("userChip"),
+    btnOpenProfile: document.getElementById("btnOpenProfile"),
     userAvatar: document.getElementById("userAvatar"),
+    userAvatarEmoji: document.getElementById("userAvatarEmoji"),
     userName: document.getElementById("userName"),
     btnLogout: document.getElementById("btnLogout"),
+
+    // Profile Modal
+    profileModal: document.getElementById("profileModal"),
+    profileForm: document.getElementById("profileForm"),
+    profilePreviewImg: document.getElementById("profilePreviewImg"),
+    profilePreviewEmoji: document.getElementById("profilePreviewEmoji"),
+    profilePreviewName: document.getElementById("profilePreviewName"),
+    profilePreviewSub: document.getElementById("profilePreviewSub"),
+    profileNameInput: document.getElementById("profileNameInput"),
+    profileAvatarFileInput: document.getElementById("profileAvatarFileInput"),
+    btnResetProfileAvatar: document.getElementById("btnResetProfileAvatar"),
+    profileEmojiPicker: document.getElementById("profileEmojiPicker"),
     btnEmptyAddCourse: document.getElementById("btnEmptyAddCourse"),
     btnEmptyImport: document.getElementById("btnEmptyImport"),
 
@@ -209,18 +231,123 @@
     modalEl.classList.add("hidden");
   }
 
-  // ---------- Firebase Live Subscription & Google Auth ----------
+  // ---------- Profile & Firebase Auth UI ----------
+  function getEffectiveProfile() {
+    const p = state.profile || {};
+    const displayName = (p.name && p.name.trim()) || (currentUser && (currentUser.displayName || currentUser.email)) || "";
+    const avatarImg = p.avatarDataUrl || (!p.avatarEmoji && currentUser && currentUser.photoURL) || "";
+    const avatarEmoji = p.avatarEmoji || "🎓";
+    return { displayName, avatarImg, avatarEmoji };
+  }
+
   function renderAuthUI(user) {
-    if (!el.btnGoogleLogin || !el.userChip) return;
-    if (user) {
-      el.btnGoogleLogin.classList.add("hidden");
-      el.userChip.classList.remove("hidden");
-      el.userAvatar.src = user.photoURL || "";
-      el.userName.textContent = user.displayName || user.email || "Tài khoản";
-    } else {
-      el.btnGoogleLogin.classList.remove("hidden");
-      el.userChip.classList.add("hidden");
+    const prof = getEffectiveProfile();
+
+    if (el.btnGoogleLogin && el.btnLogout) {
+      el.btnGoogleLogin.classList.toggle("hidden", Boolean(user));
+      el.btnLogout.classList.toggle("hidden", !user);
     }
+
+    if (el.userAvatar && el.userAvatarEmoji) {
+      if (prof.avatarImg) {
+        el.userAvatar.src = prof.avatarImg;
+        el.userAvatar.classList.remove("hidden");
+        el.userAvatarEmoji.classList.add("hidden");
+      } else {
+        el.userAvatar.classList.add("hidden");
+        el.userAvatarEmoji.textContent = prof.avatarEmoji;
+        el.userAvatarEmoji.classList.remove("hidden");
+      }
+    }
+
+    if (el.userName) {
+      el.userName.textContent = prof.displayName || "Hồ sơ";
+    }
+
+    if (el.homePageTitle) {
+      el.homePageTitle.textContent = prof.displayName
+        ? `Các môn học của ${prof.displayName} ✨`
+        : "Các môn học của bạn ✨";
+    }
+  }
+
+  function renderProfileEmojiPicker() {
+    if (!el.profileEmojiPicker) return;
+    el.profileEmojiPicker.innerHTML = PROFILE_EMOJIS.map((em) => {
+      const active = !draftProfileAvatarDataUrl && draftProfileEmoji === em ? "active" : "";
+      return `<button type="button" class="emoji-chip ${active}" data-profile-emoji="${em}">${em}</button>`;
+    }).join("");
+  }
+
+  function updateProfilePreview() {
+    const typedName = (el.profileNameInput.value || "").trim();
+    const fallbackName = (currentUser && (currentUser.displayName || currentUser.email)) || "Bạn";
+    el.profilePreviewName.textContent = typedName || fallbackName;
+    el.profilePreviewSub.textContent = currentUser
+      ? `Đã đồng bộ Google (${currentUser.email || ""})`
+      : "Lưu trên trình duyệt này";
+
+    const imgToShow = draftProfileAvatarDataUrl || (!draftProfileEmoji && currentUser && currentUser.photoURL) || "";
+    if (imgToShow) {
+      el.profilePreviewImg.src = imgToShow;
+      el.profilePreviewImg.classList.remove("hidden");
+      el.profilePreviewEmoji.classList.add("hidden");
+    } else {
+      el.profilePreviewImg.classList.add("hidden");
+      el.profilePreviewEmoji.textContent = draftProfileEmoji || "🎓";
+      el.profilePreviewEmoji.classList.remove("hidden");
+    }
+  }
+
+  function openProfileModal() {
+    const p = state.profile || {};
+    el.profileNameInput.value = p.name || (currentUser && currentUser.displayName) || "";
+    draftProfileAvatarDataUrl = p.avatarDataUrl || "";
+    draftProfileEmoji = p.avatarEmoji || "";
+    renderProfileEmojiPicker();
+    updateProfilePreview();
+    openModal(el.profileModal);
+    setTimeout(() => el.profileNameInput.focus(), 50);
+  }
+
+  function handleProfileAvatarUpload(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        draftProfileAvatarDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+        draftProfileEmoji = "";
+        renderProfileEmojiPicker();
+        updateProfilePreview();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    el.profileAvatarFileInput.value = "";
+  }
+
+  function handleProfileSubmit(e) {
+    e.preventDefault();
+    state.profile = {
+      name: (el.profileNameInput.value || "").trim(),
+      avatarDataUrl: draftProfileAvatarDataUrl,
+      avatarEmoji: draftProfileEmoji
+    };
+    persist();
+    renderAuthUI(currentUser);
+    closeModal(el.profileModal);
+    showToast("Đã cập nhật hồ sơ của bạn ✨");
   }
 
   async function handleGoogleLogin() {
@@ -274,6 +401,10 @@
               state.theme = cloudData.theme;
               document.documentElement.setAttribute("data-theme", state.theme);
               renderThemeList();
+            }
+            if (cloudData.profile && typeof cloudData.profile === "object") {
+              state.profile = cloudData.profile;
+              renderAuthUI(currentUser);
             }
             Storage.saveState(state);
             isApplyingCloudState = false;
@@ -1114,6 +1245,24 @@
     el.btnDataModal.addEventListener("click", () => openModal(el.dataModal));
     el.btnGoogleLogin.addEventListener("click", handleGoogleLogin);
     el.btnLogout.addEventListener("click", handleLogout);
+    el.btnOpenProfile.addEventListener("click", openProfileModal);
+    el.profileNameInput.addEventListener("input", updateProfilePreview);
+    el.profileAvatarFileInput.addEventListener("change", handleProfileAvatarUpload);
+    el.btnResetProfileAvatar.addEventListener("click", () => {
+      draftProfileAvatarDataUrl = "";
+      draftProfileEmoji = "";
+      renderProfileEmojiPicker();
+      updateProfilePreview();
+    });
+    el.profileEmojiPicker.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-profile-emoji]");
+      if (!chip) return;
+      draftProfileEmoji = chip.dataset.profileEmoji;
+      draftProfileAvatarDataUrl = "";
+      renderProfileEmojiPicker();
+      updateProfilePreview();
+    });
+    el.profileForm.addEventListener("submit", handleProfileSubmit);
 
     // Scope Tabs
     el.scopeTabs.addEventListener("click", (e) => {
@@ -1329,6 +1478,7 @@
 
   // ---------- Boot ----------
   applyTheme(state.theme || "sakura");
+  renderAuthUI(null);
   bindEvents();
   showHomeView();
   checkUrlForSharedCourse();

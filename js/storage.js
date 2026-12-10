@@ -24,10 +24,14 @@ window.StudyHubStorage = {
       if (!parsed.sharedProgress || typeof parsed.sharedProgress !== "object") {
         parsed.sharedProgress = {};
       }
+      if (!parsed.profile || typeof parsed.profile !== "object") {
+        parsed.profile = { name: "", avatarDataUrl: "", avatarEmoji: "" };
+      }
       return parsed;
     } catch (err) {
       const fallback = window.StudyHubData.createDefaultData();
       fallback.sharedProgress = {};
+      fallback.profile = { name: "", avatarDataUrl: "", avatarEmoji: "" };
       this.saveState(fallback);
       return fallback;
     }

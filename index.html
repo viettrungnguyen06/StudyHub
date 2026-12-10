@@ -55,6 +55,15 @@
       </button>
 
       <div id="authBox" class="auth-box">
+        <div id="userChip" class="user-chip" title="Bấm để đổi tên & ảnh đại diện">
+          <button type="button" id="btnOpenProfile" class="user-chip-main">
+            <img id="userAvatar" class="user-avatar hidden" src="" alt="Avatar" referrerpolicy="no-referrer" />
+            <span id="userAvatarEmoji" class="user-avatar-emoji">🎓</span>
+            <span id="userName" class="user-name hide-sm">Hồ sơ</span>
+          </button>
+          <button id="btnLogout" class="user-logout-btn hidden" title="Đăng xuất Google">↪</button>
+        </div>
+
         <button id="btnGoogleLogin" class="btn btn-soft btn-google" title="Đăng nhập Google để đồng bộ máy tính & điện thoại">
           <svg class="google-g-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
             <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
@@ -64,12 +73,6 @@
           </svg>
           <span class="hide-sm">Đăng nhập</span>
         </button>
-
-        <div id="userChip" class="user-chip hidden">
-          <img id="userAvatar" class="user-avatar" src="" alt="Avatar" referrerpolicy="no-referrer" />
-          <span id="userName" class="user-name hide-sm">Tài khoản</span>
-          <button id="btnLogout" class="user-logout-btn" title="Đăng xuất">↪</button>
-        </div>
       </div>
     </div>
   </header>
@@ -80,7 +83,7 @@
     <section id="homeView" class="view">
       <div class="hero-bar">
         <div>
-          <h1 class="page-title">Các môn học của bạn ✨</h1>
+          <h1 id="homePageTitle" class="page-title">Các môn học của bạn ✨</h1>
           <p class="page-subtitle" id="overallStats">Đang tải dữ liệu học tập...</p>
         </div>
         <div class="hero-actions">
@@ -467,6 +470,58 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL: EDIT PROFILE (NAME & AVATAR) ========== -->
+  <div id="profileModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>👤 Hồ sơ của bạn</h2>
+        <button class="modal-close" data-close="profileModal">✕</button>
+      </div>
+      <form id="profileForm" class="modal-body">
+        <div class="profile-preview-box">
+          <div class="profile-preview-avatar-wrap">
+            <img id="profilePreviewImg" class="profile-preview-img hidden" src="" alt="Ảnh đại diện" referrerpolicy="no-referrer" />
+            <span id="profilePreviewEmoji" class="profile-preview-emoji">🎓</span>
+          </div>
+          <div class="profile-preview-info">
+            <strong id="profilePreviewName">Bạn</strong>
+            <span id="profilePreviewSub">Bấm lưu để cập nhật hồ sơ</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="profileNameInput">Tên hiển thị</label>
+          <input type="text" id="profileNameInput" placeholder="VD: Việt Trung, Bé Mèo Chăm Học..." maxlength="32" />
+        </div>
+
+        <div class="form-group">
+          <label>Ảnh đại diện</label>
+          <div class="profile-avatar-actions">
+            <label class="btn btn-soft file-btn">
+              🖼️ Tải ảnh từ máy
+              <input type="file" id="profileAvatarFileInput" accept="image/*" hidden />
+            </label>
+            <button type="button" id="btnResetProfileAvatar" class="btn btn-soft">↺ Mặc định</button>
+          </div>
+          <small class="form-hint">Ảnh tải lên sẽ tự động cắt vuông và nén nhẹ để lưu mượt mà.</small>
+        </div>
+
+        <div class="form-group">
+          <label>Hoặc chọn nhanh Avatar dễ thương</label>
+          <div id="profileEmojiPicker" class="emoji-picker"></div>
+        </div>
+
+        <div class="modal-footer">
+          <div></div>
+          <div class="modal-footer-right">
+            <button type="button" class="btn btn-soft" data-close="profileModal">Hủy</button>
+            <button type="submit" class="btn btn-primary">Lưu hồ sơ</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
