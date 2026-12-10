@@ -160,8 +160,8 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 12px 24px;
+  gap: 12px;
+  padding: 10px 18px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
@@ -195,7 +195,8 @@ textarea {
 
 .topbar-center {
   flex: 1;
-  max-width: 460px;
+  min-width: 190px;
+  max-width: 420px;
 }
 
 .search-box {
@@ -238,7 +239,13 @@ textarea {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.topbar-right .btn {
+  padding: 8px 12px;
+  font-size: 0.9rem;
 }
 
 .auth-box {
@@ -2177,7 +2184,25 @@ textarea {
 }
 
 /* ========== RESPONSIVE ========== */
+@media (max-width: 1220px) {
+  .hide-md {
+    display: none;
+  }
+}
+
 @media (max-width: 960px) {
+  .topbar {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .topbar-center {
+    order: 3;
+    flex-basis: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .lms-layout {
     grid-template-columns: 1fr;
   }
@@ -2188,17 +2213,6 @@ textarea {
 }
 
 @media (max-width: 680px) {
-  .topbar {
-    flex-wrap: wrap;
-    padding: 10px 14px;
-  }
-
-  .topbar-center {
-    order: 3;
-    flex-basis: 100%;
-    max-width: 100%;
-  }
-
   .hide-sm {
     display: none;
   }

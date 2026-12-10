@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <!-- ========== TOP NAVIGATION BAR ========== -->
@@ -47,7 +47,7 @@
       <div class="theme-picker-wrap">
         <button id="btnThemeMenu" class="btn btn-soft" title="Đổi màu giao diện Pastel">
           <span>🎨</span>
-          <span class="hide-sm">Theme</span>
+          <span class="hide-md">Theme</span>
         </button>
         <div id="themeDropdown" class="dropdown-menu hidden">
           <div class="dropdown-title">Chọn bảng màu Pastel</div>
@@ -57,12 +57,12 @@
 
       <button id="btnDataModal" class="btn btn-soft" title="Sao lưu & Nhập dữ liệu">
         <span>📦</span>
-        <span class="hide-sm">Chia sẻ / Nhập</span>
+        <span class="hide-md">Sao lưu</span>
       </button>
 
       <button id="btnAddCourseTop" class="btn btn-primary">
         <span>＋</span>
-        <span>Thêm môn</span>
+        <span class="hide-sm">Thêm môn</span>
       </button>
 
       <div id="authBox" class="auth-box">
@@ -70,9 +70,9 @@
           <button type="button" id="btnOpenProfile" class="user-chip-main">
             <img id="userAvatar" class="user-avatar hidden" src="" alt="Avatar" referrerpolicy="no-referrer" />
             <span id="userAvatarEmoji" class="user-avatar-emoji">🎓</span>
-            <span id="userName" class="user-name hide-sm">Hồ sơ</span>
+            <span id="userName" class="user-name hide-md">Hồ sơ</span>
           </button>
-          <button type="button" id="btnLogout" class="user-logout-pill hidden" title="Đăng xuất tài khoản">Đăng xuất</button>
+          <button type="button" id="btnLogout" class="user-logout-pill hidden" title="Đăng xuất tài khoản">↪</button>
         </div>
 
         <button type="button" id="btnOpenAuth" class="btn btn-soft btn-google" title="Đăng nhập hoặc tạo tài khoản để đồng bộ">
@@ -698,12 +698,12 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <!-- Scripts (classic defer order so it works both via double-click file:// and web hosting) -->
-  <script defer src="js/data.js?v=9"></script>
-  <script defer src="js/storage.js?v=9"></script>
-  <script defer src="js/embed.js?v=9"></script>
-  <script defer src="js/share.js?v=9"></script>
-  <script defer src="js/firebase.js?v=9"></script>
-  <script defer src="js/ambient.js?v=9"></script>
-  <script defer src="js/app.js?v=9"></script>
+  <script defer src="js/data.js?v=10"></script>
+  <script defer src="js/storage.js?v=10"></script>
+  <script defer src="js/embed.js?v=10"></script>
+  <script defer src="js/share.js?v=10"></script>
+  <script defer src="js/firebase.js?v=10"></script>
+  <script defer src="js/ambient.js?v=10"></script>
+  <script defer src="js/app.js?v=10"></script>
 </body>
 </html>
