@@ -9,6 +9,7 @@
   const Share = window.StudyHubShare;
   const Firebase = window.StudyHubFirebase;
   const Ambient = window.StudyHubAmbient;
+  const Timer = window.StudyHubTimer;
 
   const PROFILE_EMOJIS = [
     "🐱", "🦊", "🐻", "🐰", "🐼", "🐸",
@@ -56,6 +57,17 @@
     btnClearSearch: document.getElementById("btnClearSearch"),
 
     btnLogoHome: document.getElementById("btnLogoHome"),
+    btnTimerToggle: document.getElementById("btnTimerToggle"),
+    timerTopLabel: document.getElementById("timerTopLabel"),
+    timerPanel: document.getElementById("timerPanel"),
+    btnTimerClose: document.getElementById("btnTimerClose"),
+    timerModeTabs: document.getElementById("timerModeTabs"),
+    timerDisplay: document.getElementById("timerDisplay"),
+    timerCustomRow: document.getElementById("timerCustomRow"),
+    timerMinutesInput: document.getElementById("timerMinutesInput"),
+    btnTimerApplyMins: document.getElementById("btnTimerApplyMins"),
+    btnTimerStartPause: document.getElementById("btnTimerStartPause"),
+    btnTimerReset: document.getElementById("btnTimerReset"),
     btnTodoToggle: document.getElementById("btnTodoToggle"),
     todoTopBadge: document.getElementById("todoTopBadge"),
     todoBackdrop: document.getElementById("todoBackdrop"),
@@ -701,6 +713,37 @@
     el.spotifyTitleInput.value = "";
     renderSpotifyList();
     showToast(`Đã thêm "${newItem.title}" 🎵`);
+  }
+
+  // ---------- Floating Study Timer ----------
+  const basePageTitle = document.title;
+
+  function initTimerUI() {
+    if (!Timer) return;
+    Timer.subscribe(
+      ({ mode, isRunning, formatted }) => {
+        el.timerDisplay.textContent = formatted;
+        el.btnTimerStartPause.textContent = isRunning ? "⏸ Tạm dừng" : "▶ Bắt đầu";
+        el.btnTimerToggle.classList.toggle("running", isRunning);
+        if (isRunning) {
+          el.timerTopLabel.textContent = formatted;
+          el.timerTopLabel.classList.remove("hide-md");
+          document.title = `(${formatted}) ${basePageTitle}`;
+        } else {
+          el.timerTopLabel.textContent = "Hẹn giờ";
+          el.timerTopLabel.classList.add("hide-md");
+          document.title = basePageTitle;
+        }
+        el.timerCustomRow.classList.toggle("hidden", mode !== "focus");
+      },
+      (finishedMode) => {
+        const msg =
+          finishedMode === "focus"
+            ? "🎉 Hết giờ học tập rồi! Nghỉ ngơi 5 phút nhé!"
+            : "☕ Hết giờ nghỉ rồi — quay lại học tiếp thôi!";
+        showToast(msg);
+      }
+    );
   }
 
   // ---------- To-do List Drawer ----------
@@ -1651,6 +1694,31 @@
   // ---------- Event Listeners ----------
   function bindEvents() {
     el.btnLogoHome.addEventListener("click", showHomeView);
+    el.btnTimerToggle.addEventListener("click", () => {
+      el.timerPanel.classList.toggle("hidden");
+    });
+    el.btnTimerClose.addEventListener("click", () => {
+      el.timerPanel.classList.add("hidden");
+    });
+    el.timerModeTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-timer-mode]");
+      if (!btn || !Timer) return;
+      Timer.setMode(btn.dataset.timerMode);
+      el.timerModeTabs.querySelectorAll("[data-timer-mode]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.timerMode === btn.dataset.timerMode);
+      });
+    });
+    el.btnTimerApplyMins.addEventListener("click", () => {
+      if (!Timer) return;
+      Timer.setCustomMinutes(el.timerMinutesInput.value);
+      showToast(`Đã đặt ${Timer.getCustomMinutes()} phút học 🍅`);
+    });
+    el.btnTimerStartPause.addEventListener("click", () => {
+      if (Timer) Timer.toggle();
+    });
+    el.btnTimerReset.addEventListener("click", () => {
+      if (Timer) Timer.reset();
+    });
     el.btnTodoToggle.addEventListener("click", openTodoDrawer);
     el.btnTodoClose.addEventListener("click", closeTodoDrawer);
     el.todoBackdrop.addEventListener("click", closeTodoDrawer);
@@ -1995,6 +2063,7 @@
   applyTheme(state.theme || "sakura");
   renderAuthUI(null);
   renderTodos();
+  initTimerUI();
   bindEvents();
   showHomeView();
   checkUrlForSharedCourse();

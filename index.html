@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <!-- ========== TOP NAVIGATION BAR ========== -->
@@ -33,6 +33,11 @@
     </div>
 
     <div class="topbar-right">
+      <button id="btnTimerToggle" class="btn btn-soft btn-timer-toggle" title="Mở đồng hồ tính giờ học tập">
+        <span>⏱️</span>
+        <span id="timerTopLabel" class="hide-md">Hẹn giờ</span>
+      </button>
+
       <button id="btnTodoToggle" class="btn btn-soft btn-todo-toggle" title="Mở bảng To-do list">
         <span>✅</span>
         <span class="hide-sm">To-do</span>
@@ -580,6 +585,39 @@
     </div>
   </div>
 
+  <!-- ========== FLOATING STUDY TIMER ========== -->
+  <aside id="timerPanel" class="timer-panel hidden" aria-label="Đồng hồ tính giờ học tập">
+    <div class="timer-panel-header">
+      <div class="timer-panel-title">
+        <span>⏱️</span>
+        <strong>Đồng hồ học tập</strong>
+      </div>
+      <button type="button" id="btnTimerClose" class="spotify-ctrl-btn" title="Đóng bảng đồng hồ (vẫn chạy ngầm)">✕</button>
+    </div>
+
+    <div class="timer-panel-body">
+      <div class="timer-mode-tabs" id="timerModeTabs">
+        <button type="button" class="timer-mode-tab active" data-timer-mode="focus">🍅 Học</button>
+        <button type="button" class="timer-mode-tab" data-timer-mode="short">☕ 5p</button>
+        <button type="button" class="timer-mode-tab" data-timer-mode="long">🌿 15p</button>
+        <button type="button" class="timer-mode-tab" data-timer-mode="stopwatch">🚀 Xuôi</button>
+      </div>
+
+      <div id="timerDisplay" class="timer-display">25:00</div>
+
+      <div id="timerCustomRow" class="timer-custom-row">
+        <label for="timerMinutesInput">Số phút học:</label>
+        <input type="number" id="timerMinutesInput" min="1" max="180" value="25" />
+        <button type="button" id="btnTimerApplyMins" class="btn btn-soft btn-sm">Đặt</button>
+      </div>
+
+      <div class="timer-actions">
+        <button type="button" id="btnTimerStartPause" class="btn btn-primary">▶ Bắt đầu</button>
+        <button type="button" id="btnTimerReset" class="btn btn-soft">↺ Đặt lại</button>
+      </div>
+    </div>
+  </aside>
+
   <!-- ========== SLIDE-OVER TO-DO LIST DRAWER ========== -->
   <div id="todoBackdrop" class="todo-backdrop hidden"></div>
   <aside id="todoDrawer" class="todo-drawer hidden" aria-label="Bảng To-do list học tập">
@@ -698,12 +736,13 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <!-- Scripts (classic defer order so it works both via double-click file:// and web hosting) -->
-  <script defer src="js/data.js?v=10"></script>
-  <script defer src="js/storage.js?v=10"></script>
-  <script defer src="js/embed.js?v=10"></script>
-  <script defer src="js/share.js?v=10"></script>
-  <script defer src="js/firebase.js?v=10"></script>
-  <script defer src="js/ambient.js?v=10"></script>
-  <script defer src="js/app.js?v=10"></script>
+  <script defer src="js/data.js?v=11"></script>
+  <script defer src="js/storage.js?v=11"></script>
+  <script defer src="js/embed.js?v=11"></script>
+  <script defer src="js/share.js?v=11"></script>
+  <script defer src="js/firebase.js?v=11"></script>
+  <script defer src="js/ambient.js?v=11"></script>
+  <script defer src="js/timer.js?v=11"></script>
+  <script defer src="js/app.js?v=11"></script>
 </body>
 </html>
