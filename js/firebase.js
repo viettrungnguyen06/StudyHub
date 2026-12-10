@@ -150,6 +150,7 @@ window.StudyHubFirebase = (function () {
           version: 1,
           theme: stateObj.theme || "sakura",
           profile: stateObj.profile || { name: "", avatarDataUrl: "", avatarEmoji: "" },
+          spotifyItems: Array.isArray(stateObj.spotifyItems) ? stateObj.spotifyItems : [],
           courses: Array.isArray(stateObj.courses) ? stateObj.courses : [],
           sharedProgress: stateObj.sharedProgress || {},
           updatedAt: Date.now()

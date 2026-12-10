@@ -6,6 +6,7 @@ window.StudyHubEmbed = {
   TYPE_META: {
     youtube: { icon: "▶️", logo: "assets/youtube.png", label: "Video YouTube" },
     drive: { icon: "📄", logo: "assets/drive.png", label: "Google Drive" },
+    spotify: { icon: "🎵", label: "Spotify" },
     pdf: { icon: "📕", label: "Tài liệu PDF" },
     link: { icon: "🔗", label: "Trang web" }
   },
@@ -22,6 +23,7 @@ window.StudyHubEmbed = {
     if (!url) return "link";
     const lower = url.toLowerCase();
     if (this.extractYouTubeId(url)) return "youtube";
+    if (this.buildSpotifyEmbedUrl(url)) return "spotify";
     if (
       lower.includes("drive.google.com") ||
       lower.includes("docs.google.com")
@@ -30,6 +32,21 @@ window.StudyHubEmbed = {
     }
     if (/\.pdf(\?.*|#.*)?$/i.test(lower)) return "pdf";
     return "link";
+  },
+
+  buildSpotifyEmbedUrl(url) {
+    try {
+      const parsed = new URL(url);
+      if (!parsed.hostname.includes("spotify.com")) return null;
+      // Handles /playlist/ID, /intl-vi/track/ID, /album/ID, /episode/ID, /show/ID, /embed/...
+      const match = parsed.pathname.match(/\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|playlist|album|episode|show|artist)\/([A-Za-z0-9]+)/i);
+      if (!match) return null;
+      const kind = match[1].toLowerCase();
+      const id = match[2];
+      return `https://open.spotify.com/embed/${kind}/${id}?utm_source=generator`;
+    } catch (e) {
+      return null;
+    }
   },
 
   extractYouTubeId(url) {
@@ -124,6 +141,22 @@ window.StudyHubEmbed = {
             allow="autoplay"
           ></iframe>
           <div class="embed-tip">💡 Nếu tài liệu Google Drive yêu cầu quyền truy cập hoặc chưa hiện, hãy bấm <strong>↗ Mở tab mới</strong> ở góc trên.</div>
+        `;
+      }
+    }
+
+    if (resolvedType === "spotify") {
+      const spotifyEmbed = this.buildSpotifyEmbedUrl(item.url);
+      if (spotifyEmbed) {
+        return `
+          <iframe
+            class="embed-frame-spotify"
+            src="${this.escapeHtml(spotifyEmbed)}"
+            title="${this.escapeHtml(item.title)}"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
+          ></iframe>
+          <div class="embed-tip">🎵 Đăng nhập Spotify trên trình duyệt này để nghe trọn bài không bị giới hạn 30 giây nhé!</div>
         `;
       }
     }

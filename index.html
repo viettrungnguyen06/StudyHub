@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <!-- ========== TOP NAVIGATION BAR ========== -->
@@ -33,6 +33,12 @@
     </div>
 
     <div class="topbar-right">
+      <button id="btnSpotifyToggle" class="btn btn-soft btn-spotify-toggle" title="Mở trình phát nhạc Spotify">
+        <span class="spotify-dot"></span>
+        <span>🎵</span>
+        <span class="hide-sm">Spotify</span>
+      </button>
+
       <div class="theme-picker-wrap">
         <button id="btnThemeMenu" class="btn btn-soft" title="Đổi màu giao diện Pastel">
           <span>🎨</span>
@@ -569,6 +575,45 @@
     </div>
   </div>
 
+  <!-- ========== FLOATING SPOTIFY MUSIC PLAYER ========== -->
+  <aside id="spotifyPanel" class="spotify-panel hidden" aria-label="Trình phát nhạc Spotify">
+    <div class="spotify-panel-header">
+      <div class="spotify-panel-title">
+        <span class="spotify-dot"></span>
+        <strong>Spotify Học Tập</strong>
+      </div>
+      <div class="spotify-panel-controls">
+        <button type="button" id="btnSpotifyExpand" class="spotify-ctrl-btn" title="Phóng to / Thu gọn khung phát">↕</button>
+        <button type="button" id="btnSpotifyMinimize" class="spotify-ctrl-btn" title="Thu nhỏ (nhạc vẫn phát nền)">—</button>
+      </div>
+    </div>
+
+    <div id="spotifyPanelBody" class="spotify-panel-body">
+      <form id="spotifyAddForm" class="spotify-add-form">
+        <input
+          type="url"
+          id="spotifyUrlInput"
+          placeholder="Dán link Spotify (playlist, bài hát, album)..."
+          required
+        />
+        <div class="spotify-add-row">
+          <input
+            type="text"
+            id="spotifyTitleInput"
+            placeholder="Đặt tên gợi nhớ (tùy chọn)..."
+            maxlength="40"
+          />
+          <button type="submit" class="btn btn-primary btn-sm">＋ Phát</button>
+        </div>
+      </form>
+
+      <div id="spotifyList" class="spotify-list"></div>
+
+      <div id="spotifyEmbedWrap" class="spotify-embed-wrap"></div>
+      <div class="spotify-tip">💡 Đăng nhập Spotify trên trình duyệt để nghe trọn bài khi học nhé!</div>
+    </div>
+  </aside>
+
   <!-- ========== TOAST NOTIFICATION ========== -->
   <div id="toast" class="toast hidden"></div>
 
@@ -578,11 +623,11 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
   <!-- Scripts (classic defer order so it works both via double-click file:// and web hosting) -->
-  <script defer src="js/data.js?v=4"></script>
-  <script defer src="js/storage.js?v=4"></script>
-  <script defer src="js/embed.js?v=4"></script>
-  <script defer src="js/share.js?v=4"></script>
-  <script defer src="js/firebase.js?v=4"></script>
-  <script defer src="js/app.js?v=4"></script>
+  <script defer src="js/data.js?v=5"></script>
+  <script defer src="js/storage.js?v=5"></script>
+  <script defer src="js/embed.js?v=5"></script>
+  <script defer src="js/share.js?v=5"></script>
+  <script defer src="js/firebase.js?v=5"></script>
+  <script defer src="js/app.js?v=5"></script>
 </body>
 </html>

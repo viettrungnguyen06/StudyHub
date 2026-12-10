@@ -27,14 +27,33 @@ window.StudyHubStorage = {
       if (!parsed.profile || typeof parsed.profile !== "object") {
         parsed.profile = { name: "", avatarDataUrl: "", avatarEmoji: "" };
       }
+      if (!Array.isArray(parsed.spotifyItems)) {
+        parsed.spotifyItems = this.createDefaultSpotifyItems();
+      }
       return parsed;
     } catch (err) {
       const fallback = window.StudyHubData.createDefaultData();
       fallback.sharedProgress = {};
       fallback.profile = { name: "", avatarDataUrl: "", avatarEmoji: "" };
+      fallback.spotifyItems = this.createDefaultSpotifyItems();
       this.saveState(fallback);
       return fallback;
     }
+  },
+
+  createDefaultSpotifyItems() {
+    return [
+      {
+        id: "sp-lofi-1",
+        title: "Lofi Beats — Nhạc tập trung học bài",
+        url: "https://open.spotify.com/playlist/37i9dQZF1DWWQRwui0ExPn"
+      },
+      {
+        id: "sp-piano-1",
+        title: "Peaceful Piano — Thư giãn nhẹ nhàng",
+        url: "https://open.spotify.com/playlist/37i9dQZF1DX4sWSpwq3LiO"
+      }
+    ];
   },
 
   saveState(state) {

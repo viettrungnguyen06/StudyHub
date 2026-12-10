@@ -28,6 +28,8 @@
   let draftProfileAvatarDataUrl = "";
   let draftProfileEmoji = "";
   let authMode = "login"; // "login" | "register"
+  let activeSpotifyId = null;
+  let spotifyEmbedLoadedId = null;
   let pendingSharedCourse = null;
   let toastTimer = null;
 
@@ -52,6 +54,15 @@
     btnClearSearch: document.getElementById("btnClearSearch"),
 
     btnLogoHome: document.getElementById("btnLogoHome"),
+    btnSpotifyToggle: document.getElementById("btnSpotifyToggle"),
+    spotifyPanel: document.getElementById("spotifyPanel"),
+    btnSpotifyExpand: document.getElementById("btnSpotifyExpand"),
+    btnSpotifyMinimize: document.getElementById("btnSpotifyMinimize"),
+    spotifyAddForm: document.getElementById("spotifyAddForm"),
+    spotifyUrlInput: document.getElementById("spotifyUrlInput"),
+    spotifyTitleInput: document.getElementById("spotifyTitleInput"),
+    spotifyList: document.getElementById("spotifyList"),
+    spotifyEmbedWrap: document.getElementById("spotifyEmbedWrap"),
     btnThemeMenu: document.getElementById("btnThemeMenu"),
     themeDropdown: document.getElementById("themeDropdown"),
     themeList: document.getElementById("themeList"),
@@ -510,6 +521,10 @@
               state.profile = cloudData.profile;
               renderAuthUI(currentUser);
             }
+            if (Array.isArray(cloudData.spotifyItems)) {
+              state.spotifyItems = cloudData.spotifyItems;
+              renderSpotifyList();
+            }
             Storage.saveState(state);
             isApplyingCloudState = false;
 
@@ -545,6 +560,101 @@
         setSyncStatus("offline", "Kho Chung chưa kết nối");
       }
     );
+  }
+
+  // ---------- Spotify Floating Music Player ----------
+  function ensureSpotifyItems() {
+    if (!Array.isArray(state.spotifyItems)) {
+      state.spotifyItems = Storage.createDefaultSpotifyItems();
+    }
+    return state.spotifyItems;
+  }
+
+  function renderSpotifyList() {
+    const items = ensureSpotifyItems();
+    if (!activeSpotifyId && items.length > 0) {
+      activeSpotifyId = items[0].id;
+    }
+
+    el.spotifyList.innerHTML = items
+      .map((item) => {
+        const activeClass = item.id === activeSpotifyId ? "active" : "";
+        return `
+          <div class="spotify-chip ${activeClass}" data-spotify-select="${item.id}" title="${Embed.escapeHtml(item.title)}">
+            <span>🎵</span>
+            <span class="spotify-chip-label">${Embed.escapeHtml(item.title)}</span>
+            <button type="button" class="spotify-chip-del" data-spotify-del="${item.id}" title="Xóa khỏi danh sách">✕</button>
+          </div>
+        `;
+      })
+      .join("");
+
+    renderSpotifyEmbed();
+  }
+
+  function renderSpotifyEmbed() {
+    const items = ensureSpotifyItems();
+    const active = items.find((i) => i.id === activeSpotifyId) || items[0] || null;
+    if (!active) {
+      el.spotifyEmbedWrap.innerHTML = `<div class="spotify-tip">Dán link Spotify ở trên để bắt đầu nghe nhạc 🎧</div>`;
+      spotifyEmbedLoadedId = null;
+      return;
+    }
+    if (spotifyEmbedLoadedId === active.id) return;
+    const embedUrl = Embed.buildSpotifyEmbedUrl(active.url);
+    if (!embedUrl) {
+      el.spotifyEmbedWrap.innerHTML = `<div class="spotify-tip">Link Spotify này không hợp lệ.</div>`;
+      spotifyEmbedLoadedId = null;
+      return;
+    }
+    spotifyEmbedLoadedId = active.id;
+    el.spotifyEmbedWrap.innerHTML = `
+      <iframe
+        src="${Embed.escapeHtml(embedUrl)}"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        loading="lazy"
+      ></iframe>
+    `;
+  }
+
+  function toggleSpotifyPanel() {
+    const isHidden = el.spotifyPanel.classList.contains("hidden");
+    if (isHidden) {
+      el.spotifyPanel.classList.remove("hidden", "minimized");
+      el.btnSpotifyToggle.classList.add("active");
+      renderSpotifyList();
+    } else if (el.spotifyPanel.classList.contains("minimized")) {
+      el.spotifyPanel.classList.remove("minimized");
+    } else {
+      el.spotifyPanel.classList.add("hidden");
+      el.btnSpotifyToggle.classList.remove("active");
+    }
+  }
+
+  function handleSpotifyAdd(e) {
+    e.preventDefault();
+    const url = el.spotifyUrlInput.value.trim();
+    const embedUrl = Embed.buildSpotifyEmbedUrl(url);
+    if (!embedUrl) {
+      alert("Link chưa đúng định dạng Spotify! Hãy copy link bài hát, playlist hoặc album từ Spotify (dạng https://open.spotify.com/...).");
+      return;
+    }
+    const customTitle = el.spotifyTitleInput.value.trim();
+    const kindMatch = url.match(/\/(track|playlist|album|episode|show|artist)\//i);
+    const defaultLabel = kindMatch ? `Spotify ${kindMatch[1]}` : "Nhạc Spotify";
+    const newItem = {
+      id: Storage.generateId("sp"),
+      title: customTitle || defaultLabel,
+      url
+    };
+    ensureSpotifyItems().unshift(newItem);
+    activeSpotifyId = newItem.id;
+    spotifyEmbedLoadedId = null;
+    persist();
+    el.spotifyUrlInput.value = "";
+    el.spotifyTitleInput.value = "";
+    renderSpotifyList();
+    showToast(`Đã thêm "${newItem.title}" 🎵`);
   }
 
   // ---------- Theme Management ----------
@@ -1342,6 +1452,35 @@
   // ---------- Event Listeners ----------
   function bindEvents() {
     el.btnLogoHome.addEventListener("click", showHomeView);
+    el.btnSpotifyToggle.addEventListener("click", toggleSpotifyPanel);
+    el.btnSpotifyMinimize.addEventListener("click", () => {
+      el.spotifyPanel.classList.toggle("minimized");
+    });
+    el.btnSpotifyExpand.addEventListener("click", () => {
+      el.spotifyPanel.classList.remove("minimized");
+      el.spotifyPanel.classList.toggle("expanded");
+    });
+    el.spotifyAddForm.addEventListener("submit", handleSpotifyAdd);
+    el.spotifyList.addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-spotify-del]");
+      if (delBtn) {
+        e.stopPropagation();
+        const id = delBtn.dataset.spotifyDel;
+        state.spotifyItems = ensureSpotifyItems().filter((i) => i.id !== id);
+        if (activeSpotifyId === id) {
+          activeSpotifyId = state.spotifyItems[0] ? state.spotifyItems[0].id : null;
+          spotifyEmbedLoadedId = null;
+        }
+        persist();
+        renderSpotifyList();
+        return;
+      }
+      const chip = e.target.closest("[data-spotify-select]");
+      if (chip) {
+        activeSpotifyId = chip.dataset.spotifySelect;
+        renderSpotifyList();
+      }
+    });
     el.btnBackHome.addEventListener("click", showHomeView);
     el.btnAddCourseTop.addEventListener("click", () => openCourseModal(null));
     el.btnEmptyAddCourse.addEventListener("click", () => openCourseModal(null));
