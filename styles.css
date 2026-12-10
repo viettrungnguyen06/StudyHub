@@ -1236,10 +1236,13 @@ textarea {
 
 .spotify-panel {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
-  width: 360px;
-  max-width: calc(100vw - 28px);
+  right: 18px;
+  bottom: 18px;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 84px);
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: 22px;
@@ -1267,9 +1270,10 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
+  padding: 10px 14px;
   background: var(--surface-soft);
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .spotify-panel-title {
@@ -1301,7 +1305,9 @@ textarea {
 }
 
 .spotify-panel-body {
-  padding: 12px 14px 14px;
+  padding: 10px 12px 12px;
+  overflow-y: auto;
+  flex: 1;
 }
 
 .spotify-add-form {
@@ -1341,7 +1347,7 @@ textarea {
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 10px;
-  max-height: 92px;
+  max-height: 76px;
   overflow-y: auto;
 }
 
@@ -1395,7 +1401,7 @@ textarea {
 }
 
 .spotify-panel.expanded .spotify-embed-wrap iframe {
-  height: 352px;
+  height: 280px;
 }
 
 .spotify-tip {

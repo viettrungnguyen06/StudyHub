@@ -58,6 +58,7 @@
     spotifyPanel: document.getElementById("spotifyPanel"),
     btnSpotifyExpand: document.getElementById("btnSpotifyExpand"),
     btnSpotifyMinimize: document.getElementById("btnSpotifyMinimize"),
+    btnSpotifyClose: document.getElementById("btnSpotifyClose"),
     spotifyAddForm: document.getElementById("spotifyAddForm"),
     spotifyUrlInput: document.getElementById("spotifyUrlInput"),
     spotifyTitleInput: document.getElementById("spotifyTitleInput"),
@@ -1454,7 +1455,12 @@
     el.btnLogoHome.addEventListener("click", showHomeView);
     el.btnSpotifyToggle.addEventListener("click", toggleSpotifyPanel);
     el.btnSpotifyMinimize.addEventListener("click", () => {
+      el.spotifyPanel.classList.remove("expanded");
       el.spotifyPanel.classList.toggle("minimized");
+    });
+    el.btnSpotifyClose.addEventListener("click", () => {
+      el.spotifyPanel.classList.add("hidden");
+      el.btnSpotifyToggle.classList.remove("active");
     });
     el.btnSpotifyExpand.addEventListener("click", () => {
       el.spotifyPanel.classList.remove("minimized");
