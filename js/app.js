@@ -12,6 +12,8 @@
   // ---------- App Runtime State ----------
   let state = Storage.loadState();
   let sharedCourses = [];
+  let currentUser = null;
+  let isApplyingCloudState = false;
   let activeScope = "all"; // "all" | "shared" | "personal"
   let activeCourseId = null;
   let activeItemId = null;
@@ -46,6 +48,11 @@
     themeList: document.getElementById("themeList"),
     btnDataModal: document.getElementById("btnDataModal"),
     btnAddCourseTop: document.getElementById("btnAddCourseTop"),
+    btnGoogleLogin: document.getElementById("btnGoogleLogin"),
+    userChip: document.getElementById("userChip"),
+    userAvatar: document.getElementById("userAvatar"),
+    userName: document.getElementById("userName"),
+    btnLogout: document.getElementById("btnLogout"),
     btnEmptyAddCourse: document.getElementById("btnEmptyAddCourse"),
     btnEmptyImport: document.getElementById("btnEmptyImport"),
 
@@ -143,6 +150,11 @@
   // ---------- Helpers ----------
   function persist() {
     Storage.saveState(state);
+    if (currentUser && Firebase && !isApplyingCloudState) {
+      Firebase.saveUserData(currentUser.uid, state).catch((err) => {
+        console.error("Cloud user save error:", err);
+      });
+    }
   }
 
   function getAllCourses() {
@@ -197,12 +209,92 @@
     modalEl.classList.add("hidden");
   }
 
-  // ---------- Firebase Live Subscription ----------
+  // ---------- Firebase Live Subscription & Google Auth ----------
+  function renderAuthUI(user) {
+    if (!el.btnGoogleLogin || !el.userChip) return;
+    if (user) {
+      el.btnGoogleLogin.classList.add("hidden");
+      el.userChip.classList.remove("hidden");
+      el.userAvatar.src = user.photoURL || "";
+      el.userName.textContent = user.displayName || user.email || "Tài khoản";
+    } else {
+      el.btnGoogleLogin.classList.remove("hidden");
+      el.userChip.classList.add("hidden");
+    }
+  }
+
+  async function handleGoogleLogin() {
+    if (!Firebase) return;
+    if (window.location.protocol === "file:") {
+      alert("Đăng nhập Google chỉ hoạt động khi mở bằng đường link web (https://... trên Netlify hoặc localhost). Bạn mở link Netlify rồi bấm Đăng nhập nhé!");
+      return;
+    }
+    try {
+      const user = await Firebase.signInWithGoogle();
+      showToast(`Chào ${user.displayName || "bạn"}! Đang đồng bộ dữ liệu... ☁️`);
+    } catch (err) {
+      if (err && err.code === "auth/popup-closed-by-user") return;
+      if (err && err.code === "auth/unauthorized-domain") {
+        alert("Tên miền này chưa được thêm vào Authorized domains trên Firebase Authentication Settings!");
+        return;
+      }
+      alert("Không thể đăng nhập Google: " + (err && err.message ? err.message : err));
+    }
+  }
+
+  async function handleLogout() {
+    if (!Firebase) return;
+    if (!confirm("Đăng xuất khỏi tài khoản Google trên trình duyệt này?")) return;
+    await Firebase.signOut();
+    showToast("Đã đăng xuất 👋");
+  }
+
   function initFirebaseSync() {
     if (!Firebase) {
       setSyncStatus("offline", "Chế độ Offline");
       return;
     }
+
+    Firebase.onAuthStateChanged((user) => {
+      currentUser = user;
+      renderAuthUI(user);
+
+      if (user) {
+        Firebase.subscribeUserData(
+          user.uid,
+          (cloudData) => {
+            isApplyingCloudState = true;
+            if (Array.isArray(cloudData.courses)) {
+              state.courses = cloudData.courses;
+            }
+            if (cloudData.sharedProgress && typeof cloudData.sharedProgress === "object") {
+              state.sharedProgress = cloudData.sharedProgress;
+            }
+            if (cloudData.theme) {
+              state.theme = cloudData.theme;
+              document.documentElement.setAttribute("data-theme", state.theme);
+              renderThemeList();
+            }
+            Storage.saveState(state);
+            isApplyingCloudState = false;
+
+            if (activeCourseId) {
+              renderCourseView();
+            } else {
+              renderHome();
+            }
+          },
+          () => {
+            // First time this Google account logs in: upload current local courses to Cloud!
+            Firebase.saveUserData(user.uid, state).catch((err) => {
+              console.error("Initial cloud upload failed:", err);
+            });
+          }
+        );
+      } else {
+        Firebase.stopUserSync();
+      }
+    });
 
     Firebase.subscribeSharedCourses(
       (courses) => {
@@ -1020,6 +1112,8 @@
     el.btnEmptyAddCourse.addEventListener("click", () => openCourseModal(null));
     el.btnEmptyImport.addEventListener("click", () => openModal(el.dataModal));
     el.btnDataModal.addEventListener("click", () => openModal(el.dataModal));
+    el.btnGoogleLogin.addEventListener("click", handleGoogleLogin);
+    el.btnLogout.addEventListener("click", handleLogout);
 
     // Scope Tabs
     el.scopeTabs.addEventListener("click", (e) => {
